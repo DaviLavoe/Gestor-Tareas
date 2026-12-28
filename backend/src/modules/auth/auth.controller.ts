@@ -1,0 +1,34 @@
+import type { NextFunction, Request, Response } from 'express';
+import { requireAuthUser } from '../../middlewares/auth.middleware';
+import { sendSuccess } from '../../utils/apiResponse';
+import { authService } from './auth.service';
+
+export const authController = {
+  async register(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await authService.register(req.body);
+      sendSuccess(res, result, 201);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async login(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await authService.login(req.body);
+      sendSuccess(res, result);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async me(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = requireAuthUser(req);
+      const profile = await authService.getProfile(user.id);
+      sendSuccess(res, profile);
+    } catch (error) {
+      next(error);
+    }
+  },
+};

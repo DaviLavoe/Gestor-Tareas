@@ -1,0 +1,154 @@
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { Calendar, Link2, Radio, Timer } from 'lucide-react';
+import { Avatar } from '../../../shared/components/Avatar';
+import { Badge } from '../../../shared/components/Badge';
+import { cn } from '../../../shared/utils/cn';
+import { formatDueDate, formatFocusSummary } from '../../../shared/utils/date.utils';
+import type { PresenceUser, TaskItem } from '../../boards/types/board.types';
+import { TaskAgingBadge } from '../../focus/components/TaskAgingBadge';
+import { PRIORITY_META } from '../types/task.types';
+
+interface TaskCardProps {
+  task: TaskItem;
+  isDoneColumn: boolean;
+  editingUser?: PresenceUser;
+  onOpen: (task: TaskItem) => void;
+  overlay?: boolean;
+}
+
+export function TaskCard({
+  task,
+  isDoneColumn,
+  editingUser,
+  onOpen,
+  overlay = false,
+}: TaskCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task.id,
+    disabled: overlay,
+  });
+
+  const style = overlay
+    ? undefined
+    : {
+        transform: CSS.Transform.toString(transform),
+        transition,
+      };
+
+  const priority = PRIORITY_META[task.priority];
+  const due = formatDueDate(task.dueDate);
+  const activeFocus = task.focusSessions[0];
+  const isBlocked = task.blockedBy.length > 0 && !isDoneColumn;
+
+  return (
+    <div
+      ref={overlay ? undefined : setNodeRef}
+      style={style}
+      {...(overlay ? {} : attributes)}
+      {...(overlay ? {} : listeners)}
+      data-testid={`task-card-${task.id}`}
+      onClick={() => onOpen(task)}
+      className={cn(
+        'group rounded-xl bg-white border p-3.5 cursor-pointer select-none',
+        'transition-all duration-150 ease-out hover:border-[#D5D2CA] hover:shadow-sm',
+        isDragging && 'opacity-35',
+        overlay && 'shadow-xl rotate-[1.5deg] border-[#0F766E]/40 cursor-grabbing',
+        activeFocus ? 'border-[#0F766E]/45 focus-card-pulse' : 'border-[#E6E4DF]'
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <Badge tone={priority.tone}>
+          <span className={cn('h-1.5 w-1.5 rounded-full', priority.dot)} />
+          {priority.label}
+        </Badge>
+        <div className="flex items-center gap-1">
+          {activeFocus ? (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0F766E]/10 text-[#0F766E] text-[10px] font-semibold">
+              <Radio className="h-2.5 w-2.5 animate-pulse" />
+              En vivo
+            </span>
+          ) : null}
+          {isBlocked ? (
+            <span
+              title={`Bloqueada por ${task.blockedBy.length} tarea(s)`}
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#DC2626]/10 text-[#B91C1C] text-[10px] font-semibold"
+            >
+              <Link2 className="h-2.5 w-2.5" />
+              {task.blockedBy.length}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <h4 className="text-[13px] font-semibold text-[#161614] leading-snug line-clamp-2">
+        {task.title}
+      </h4>
+
+      {task.description ? (
+        <p className="text-xs text-[#64635E] mt-1 line-clamp-2 leading-relaxed">
+          {task.description}
+        </p>
+      ) : null}
+
+      {editingUser ? (
+        <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] text-[#0F766E] font-medium">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E] animate-pulse" />
+          {editingUser.name} está editando…
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-[#F1F0EC]">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {due ? (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium tabular-nums',
+                due.isOverdue && !isDoneColumn
+                  ? 'bg-[#DC2626]/10 text-[#B91C1C]'
+                  : due.isToday
+                    ? 'bg-[#0F766E]/10 text-[#0F766E]'
+                    : 'text-[#64635E] bg-[#F7F6F3]'
+              )}
+            >
+              <Calendar className="h-2.5 w-2.5" />
+              {due.label}
+            </span>
+          ) : null}
+
+          <TaskAgingBadge columnEnteredAt={task.columnEnteredAt} isDoneColumn={isDoneColumn} />
+
+          {task.totalFocusSeconds > 0 ? (
+            <span
+              title="Tiempo total en Focus Capsule"
+              className="inline-flex items-center gap-0.5 text-[10px] text-[#0F766E] font-medium tabular-nums"
+            >
+              <Timer className="h-2.5 w-2.5" />
+              {formatFocusSummary(task.totalFocusSeconds)}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex items-center -space-x-1.5 shrink-0">
+          {activeFocus ? (
+            <Avatar
+              name={activeFocus.user.name}
+              color={activeFocus.user.avatarColor}
+              size="xs"
+              title={`${activeFocus.user.name} en enfoque`}
+              className="ring-[#0F766E]"
+            />
+          ) : null}
+          {task.assignee && task.assignee.id !== activeFocus?.userId ? (
+            <Avatar
+              name={task.assignee.name}
+              color={task.assignee.avatarColor}
+              size="xs"
+              title={`Asignada a ${task.assignee.name}`}
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

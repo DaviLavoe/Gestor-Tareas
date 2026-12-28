@@ -1,0 +1,211 @@
+import { useCallback, useState } from 'react';
+import { Layers3, Plus } from 'lucide-react';
+import { Button } from '../../../shared/components/Button';
+import { EmptyState } from '../../../shared/components/EmptyState';
+import { useAuth } from '../../auth/hooks/useAuth';
+import { FlowRadarDrawer } from '../../focus/components/FlowRadarDrawer';
+import { FocusCapsuleBar } from '../../focus/components/FocusCapsuleBar';
+import { useFocusSession } from '../../focus/hooks/useFocusSession';
+import { CreateTaskModal } from '../../tasks/components/CreateTaskModal';
+import { KanbanBoard } from '../../tasks/components/KanbanBoard';
+import { TaskDetailModal } from '../../tasks/components/TaskDetailModal';
+import { TaskFiltersBar } from '../../tasks/components/TaskFiltersBar';
+import { useTasks } from '../../tasks/hooks/useTasks';
+import { BoardHeader } from '../components/BoardHeader';
+import { BoardSidebar } from '../components/BoardSidebar';
+import { CreateBoardModal } from '../components/CreateBoardModal';
+import { InviteMemberModal } from '../components/InviteMemberModal';
+import { useBoardRealtime } from '../hooks/useBoardRealtime';
+import { useBoards } from '../hooks/useBoards';
+import type { BoardDetail, TaskItem } from '../types/board.types';
+
+export function WorkspacePage() {
+  const { user, logout } = useAuth();
+  const boardsState = useBoards();
+  const { activeBoard, setActiveBoard, reloadBoard } = boardsState;
+
+  const [createBoardOpen, setCreateBoardOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [createTaskColumnId, setCreateTaskColumnId] = useState<string | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  const handleReloadSilent = useCallback(() => reloadBoard(true), [reloadBoard]);
+
+  const focus = useFocusSession(
+    activeBoard,
+    user?.id,
+    handleReloadSilent,
+    boardsState.updateTasks
+  );
+
+  const syncBoardUpdater = useCallback(
+    (updater: (prev: BoardDetail) => BoardDetail) => {
+      setActiveBoard((prev) => (prev ? updater(prev) : prev));
+    },
+    [setActiveBoard]
+  );
+
+  const { onlineUsers, editingMap, emitEditing } = useBoardRealtime(
+    activeBoard?.id,
+    user?.id,
+    syncBoardUpdater,
+    handleReloadSilent,
+    focus.fetchRadar
+  );
+
+  const tasksState = useTasks(
+    activeBoard?.id,
+    activeBoard?.tasks ?? [],
+    boardsState.updateTasks,
+    focus.fetchRadar
+  );
+
+  if (!user) return null;
+
+  const canEdit = activeBoard ? activeBoard.myRole !== 'VIEWER' : false;
+  const selectedTask: TaskItem | null =
+    selectedTaskId && activeBoard
+      ? activeBoard.tasks.find((t) => t.id === selectedTaskId) ?? null
+      : null;
+
+  return (
+    <div className="h-screen flex bg-[#F7F6F3] overflow-hidden">
+      <BoardSidebar
+        user={user}
+        boards={boardsState.boards.map((b) =>
+          activeBoard && b.id === activeBoard.id
+            ? { ...b, taskCount: activeBoard.tasks.length, memberCount: activeBoard.members.length }
+            : b
+        )}
+        activeBoardId={boardsState.activeBoardId}
+        onSelectBoard={(id) => {
+          boardsState.setActiveBoardId(id);
+          tasksState.resetFilters();
+        }}
+        onOpenCreate={() => setCreateBoardOpen(true)}
+        onDeleteBoard={(id) => void boardsState.deleteBoard(id)}
+        onLogout={logout}
+      />
+
+      <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+        {boardsState.loadingList || boardsState.loadingBoard ? (
+          <div className="flex-1 flex items-center justify-center text-sm text-[#64635E]">
+            Cargando espacio de trabajo…
+          </div>
+        ) : !activeBoard ? (
+          <div className="flex-1 flex items-center justify-center">
+            <EmptyState
+              icon={<Layers3 className="h-6 w-6" />}
+              title="Crea tu primer tablero Kanban"
+              description="Organiza tareas con drag & drop, colabora en tiempo real y activa cápsulas de enfoque con métricas de flujo."
+              action={
+                <Button onClick={() => setCreateBoardOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  Crear tablero
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <BoardHeader
+              board={activeBoard}
+              onlineUsers={onlineUsers}
+              alertCount={focus.alertCount}
+              canEdit={canEdit}
+              onOpenRadar={focus.openRadar}
+              onOpenInvite={() => setInviteOpen(true)}
+              onOpenNewTask={() => setCreateTaskColumnId(activeBoard.columns[0]?.id ?? null)}
+            />
+
+            <TaskFiltersBar
+              filters={tasksState.filters}
+              onChange={tasksState.setFilters}
+              onReset={tasksState.resetFilters}
+              hasActiveFilters={tasksState.hasActiveFilters}
+              members={activeBoard.members}
+            />
+
+            <KanbanBoard
+              boardId={activeBoard.id}
+              columns={activeBoard.columns}
+              allTasks={activeBoard.tasks}
+              visibleTasks={tasksState.filteredTasks}
+              canEdit={canEdit}
+              editingMap={editingMap}
+              onTasksChange={boardsState.updateTasks}
+              onReload={handleReloadSilent}
+              onAfterMove={focus.fetchRadar}
+              onAddTask={(columnId) => setCreateTaskColumnId(columnId)}
+              onOpenTask={(task) => setSelectedTaskId(task.id)}
+              onCreateColumn={boardsState.createColumn}
+              onUpdateColumn={(colId, payload) => void boardsState.updateColumn(colId, payload)}
+              onDeleteColumn={(colId) => void boardsState.deleteColumn(colId)}
+            />
+          </>
+        )}
+      </main>
+
+      <CreateBoardModal
+        open={createBoardOpen}
+        onClose={() => setCreateBoardOpen(false)}
+        onSubmit={boardsState.createBoard}
+      />
+
+      {activeBoard ? (
+        <>
+          <InviteMemberModal
+            open={inviteOpen}
+            onClose={() => setInviteOpen(false)}
+            board={activeBoard}
+            onInvite={boardsState.inviteMember}
+            onRemove={boardsState.removeMember}
+          />
+
+          <CreateTaskModal
+            open={Boolean(createTaskColumnId)}
+            onClose={() => setCreateTaskColumnId(null)}
+            columns={activeBoard.columns}
+            defaultColumnId={createTaskColumnId ?? activeBoard.columns[0]?.id ?? ''}
+            members={activeBoard.members}
+            onSubmit={tasksState.createTask}
+          />
+
+          <TaskDetailModal
+            task={selectedTask}
+            onClose={() => setSelectedTaskId(null)}
+            columns={activeBoard.columns}
+            allTasks={activeBoard.tasks}
+            members={activeBoard.members}
+            currentUserId={user.id}
+            canEdit={canEdit}
+            onSave={tasksState.updateTask}
+            onDelete={tasksState.deleteTask}
+            onAddDependency={tasksState.addDependency}
+            onRemoveDependency={tasksState.removeDependency}
+            onStartFocus={focus.startFocus}
+            onStopFocus={focus.stopFocus}
+            onEditingState={emitEditing}
+          />
+
+          <FlowRadarDrawer
+            open={focus.radarOpen}
+            onClose={() => focus.setRadarOpen(false)}
+            radar={focus.radar}
+            loading={focus.radarLoading}
+            onRefresh={() => void focus.fetchRadar()}
+            onSelectTask={(taskId) => setSelectedTaskId(taskId)}
+          />
+        </>
+      ) : null}
+
+      <FocusCapsuleBar
+        task={focus.activeTask}
+        session={focus.activeSession}
+        elapsedSeconds={focus.elapsedSeconds}
+        onStop={(taskId) => void focus.stopFocus(taskId)}
+        onOpenTask={(task) => setSelectedTaskId(task.id)}
+      />
+    </div>
+  );
+}
