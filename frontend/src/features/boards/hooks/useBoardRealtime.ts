@@ -32,14 +32,50 @@ export function useBoardRealtime(
     const socket = getSocket();
     if (!socket) return;
 
+    let fallbackTimer: number | null = null;
+    let usingFallback = false;
+
+    const startFallbackPolling = () => {
+      if (usingFallback) return;
+      usingFallback = true;
+      fallbackTimer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          reloadRef.current();
+          radarRef.current();
+        }
+      }, 5000);
+    };
+
+    const stopFallbackPolling = () => {
+      usingFallback = false;
+      if (fallbackTimer !== null) {
+        window.clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    };
+
+    const handleWindowFocus = () => {
+      if (usingFallback) {
+        reloadRef.current();
+        radarRef.current();
+      }
+    };
+
     const joinRoom = () => {
+      stopFallbackPolling();
       socket.emit('board:join', boardId);
+    };
+
+    const handleConnectError = () => {
+      startFallbackPolling();
+    };
+
+    const handleDisconnect = () => {
+      startFallbackPolling();
     };
 
     if (socket.connected) {
       joinRoom();
-    } else {
-      socket.once('connect', joinRoom);
     }
 
     const handlePresence = (users: PresenceUser[]) => setOnlineUsers(users);
@@ -93,7 +129,10 @@ export function useBoardRealtime(
       });
     };
 
+    window.addEventListener('focus', handleWindowFocus);
     socket.on('connect', joinRoom);
+    socket.on('connect_error', handleConnectError);
+    socket.on('disconnect', handleDisconnect);
     socket.on('presence:updated', handlePresence);
     socket.on('task:created', handleTaskCreated);
     socket.on('task:updated', handleTaskUpdated);
@@ -109,8 +148,12 @@ export function useBoardRealtime(
     socket.on('task:editing', handleEditing);
 
     return () => {
+      stopFallbackPolling();
+      window.removeEventListener('focus', handleWindowFocus);
       socket.emit('board:leave', boardId);
       socket.off('connect', joinRoom);
+      socket.off('connect_error', handleConnectError);
+      socket.off('disconnect', handleDisconnect);
       socket.off('presence:updated', handlePresence);
       socket.off('task:created', handleTaskCreated);
       socket.off('task:updated', handleTaskUpdated);

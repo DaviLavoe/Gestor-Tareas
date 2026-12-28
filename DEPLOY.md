@@ -1,53 +1,20 @@
 # Guía de Despliegue — Kinetik Kanban
 
-Arquitectura recomendada para producción (con soporte completo de **Socket.IO** en tiempo real):
+## Despliegue activo en producción (Vercel Services — Full-Stack)
 
-- **Base de datos:** Neon PostgreSQL (ya vinculada: proyecto `wild-fog-12455876`).
-- **Backend (`backend/`):** Render o Railway (Node.js persistente para WebSockets).
-- **Frontend (`frontend/`):** Vercel (React + Vite SPA con [frontend/vercel.json](frontend/vercel.json)).
+Tanto el **frontend (Vite + React)** como el **backend (Express + Prisma + Neon PostgreSQL)** están desplegados juntos en un mismo proyecto de Vercel (`davilavoes-projects/kinetik-kanban`) mediante **Vercel Services (Beta)**, configurado en [vercel.json](vercel.json):
 
----
+- **URL pública / Producción:** https://kinetik-kanban.vercel.app
+- **Health check API:** https://kinetik-kanban.vercel.app/api/health
+- **Sincronización en vivo:** en Vercel serverless, cuando Socket.IO no mantiene WebSocket persistente, el frontend activa automáticamente un *smart live-sync fallback* (actualización cada 5 s mientras la pestaña está visible + al recuperar foco).
 
-## 1. Desplegar el Backend (Render)
-
-1. Sube este repositorio a GitHub.
-2. En [Render](https://render.com) → **New + → Blueprint** (o **Web Service**) y selecciona el repositorio.
-   - Si usas **Blueprint**, Render leerá automáticamente [render.yaml](render.yaml).
-   - Si lo creas manualmente:
-     - **Root Directory:** `backend`
-     - **Build Command:** `npm install && npm run prisma:generate && npm run build`
-     - **Start Command:** `npm start`
-     - **Health Check Path:** `/api/health`
-3. Configura las variables de entorno:
-   - `NODE_ENV=production`
-   - `JWT_EXPIRES_IN=7d`
-   - `DATABASE_URL` → copia el valor desde tu `.env.local` o Neon Console.
-   - `JWT_SECRET` → genera una clave aleatoria segura (mínimo 32 caracteres).
-   - `CLIENT_URL` → inicialmente pon tu URL de Vercel (o sepáralas con comas si usas varios dominios, ej: `https://tu-app.vercel.app,https://otro-dominio.com`).
-4. Verifica que `https://<tu-backend>/api/health` responda `{"success":true,"data":{"status":"ok",...}}`.
+### Redeploy rápido desde la raíz
+```bash
+vercel deploy --prod --yes
+```
 
 ---
 
-## 2. Desplegar el Frontend (Vercel)
+## Opción alternativa: Backend dedicado en Render (WebSockets Socket.IO persistentes)
 
-1. En [Vercel](https://vercel.com) → **Add New → Project** e importa el mismo repositorio.
-2. Configura el proyecto:
-   - **Framework Preset:** `Vite`
-   - **Root Directory:** `frontend`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. Añade estas variables de entorno en Vercel (**Environment Variables**):
-   - `VITE_API_URL=https://<tu-backend>/api`
-   - `VITE_SOCKET_URL=https://<tu-backend>`
-4. Haz clic en **Deploy**.
-   - El archivo [frontend/vercel.json](frontend/vercel.json) ya incluye el rewrite SPA para que recargar `/auth` u otras rutas no devuelva `404`.
-
----
-
-## 3. Conectar CORS y verificar
-
-1. Copia tu URL final de Vercel (ej: `https://kinetik-kanban.vercel.app`).
-2. En Render/Railway, actualiza `CLIENT_URL` con esa URL exacta (sin barra final, o varias separadas por coma) y guarda para que el servicio reinicie.
-3. Abre tu URL de Vercel, crea una cuenta o inicia sesión y comprueba que:
-   - El tablero cargue datos desde Neon.
-   - La presencia (`en vivo`) y la sincronización en tiempo real funcionen entre dos pestañas.
+Si en algún momento prefieres WebSockets nativos persistentes para presencia instantánea al milisegundo, el repositorio conserva [render.yaml](render.yaml) para desplegar `backend/` en Render y apuntar el frontend con `VITE_API_URL` y `VITE_SOCKET_URL`.

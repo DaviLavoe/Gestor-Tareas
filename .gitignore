@@ -5,8 +5,12 @@ build/
 .env.*
 !.env.example
 .neon/
+.vercel/
 playwright-report/
 test-results/
 *.log
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*

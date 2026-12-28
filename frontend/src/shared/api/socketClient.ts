@@ -22,6 +22,9 @@ export function getSocket(): Socket | null {
   socket = io(SOCKET_URL ?? window.location.origin, {
     auth: { token },
     transports: ['websocket', 'polling'],
+    reconnectionAttempts: 2,
+    reconnectionDelay: 1500,
+    timeout: 4000,
   });
   return socket;
 }

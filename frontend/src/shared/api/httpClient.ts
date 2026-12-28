@@ -20,6 +20,23 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
   query?: Record<string, string | undefined>;
 }
 
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+
+async function fetchWithColdStartRetry(url: string, init: RequestInit, canRetry: boolean): Promise<Response> {
+  try {
+    const response = await fetch(url, init);
+    if (canRetry && RETRYABLE_STATUSES.has(response.status)) {
+      await new Promise((resolve) => window.setTimeout(resolve, 800));
+      return await fetch(url, init);
+    }
+    return response;
+  } catch (err) {
+    if (!canRetry) throw err;
+    await new Promise((resolve) => window.setTimeout(resolve, 800));
+    return await fetch(url, init);
+  }
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, query, headers, ...rest } = options;
   const url = new URL(`${API_BASE}${path}`, window.location.origin);
@@ -33,15 +50,20 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const token = getStoredToken();
-  const response = await fetch(url.toString(), {
-    ...rest,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
+  const method = (rest.method ?? 'GET').toUpperCase();
+  const response = await fetchWithColdStartRetry(
+    url.toString(),
+    {
+      ...rest,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+    method === 'GET'
+  );
 
   const payload = (await response.json().catch(() => null)) as
     | ApiSuccessResponse<T>

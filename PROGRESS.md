@@ -23,7 +23,7 @@ Proyecto Full-Stack Kanban con autenticación segura, colaboración en tiempo re
 | --- | --- | --- |
 | Neon PostgreSQL Setup | ✅ Completado | Proyecto `wild-fog-12455876` vinculado, MCP configurado, `prisma db push` sincronizado |
 | Root Config & `PROGRESS.md` | ✅ Completado | `.gitignore`, `.env.example`, `package.json`, `neon.ts` |
-| Backend Core (`config`, `middlewares`, `utils`) | ✅ Completado | `env.ts`, `prisma.ts`, `cors.ts`, `auth`, `validate`, `error`, `notFound` |
+| Backend Core (`config`, `middlewares`, `utils`) | ✅ Completado | `env.ts`, `prisma.ts` (resiliencia cold-start Neon: `connect_timeout=15` + `withDbRetry`), `cors.ts`, `auth`, `validate`, `error`, `notFound` |
 | Backend Realtime (`socket.server`, `socket.auth`, `board.events`) | ✅ Completado | Rooms por `boardId`, presencia en vivo, aviso de edición simultánea |
 | Backend Auth (`modules/auth`) | ✅ Completado | Register, login, profile (bcrypt + JWT, sin `passwordHash`) |
 | Backend Boards (`modules/boards`) | ✅ Completado | CRUD, columnas por defecto, invitación/remoción de miembros |
@@ -36,7 +36,7 @@ Proyecto Full-Stack Kanban con autenticación segura, colaboración en tiempo re
 | Frontend Tasks & DnD (`features/tasks`) | ✅ Completado | `@dnd-kit` (`pointerWithin` + `closestCorners`), filtros, detalle y dependencias |
 | Frontend Focus Capsule & Flow Radar (`features/focus`) | ✅ Completado | Barra flotante en vivo optimista, drawer Flow Radar, `TaskAgingBadge` |
 | E2E Verification (Playwright) | ✅ Completado | `1 passed (41.8s)` — Auth, Board, Tasks, Filtros, DnD, Focus Capsule, Flow Radar, Bloqueadores, 403 Ownership, Realtime Socket.IO y 0 leaks |
-| Deploy Readiness (Vercel + Render) | ✅ Completado | `frontend/vercel.json`, `render.yaml`, `DEPLOY.md`, CORS multi-origen y normalización de URLs |
+| Deploy Readiness (Vercel + Render) | ✅ Completado | Full-stack desplegado en `https://kinetik-kanban.vercel.app` con **Vercel Services** (Vite + Express + Prisma/Neon, fallback de sincronización en vivo activo). `render.yaml` disponible si se desea WebSockets dedicados. |
 
 ---
 
