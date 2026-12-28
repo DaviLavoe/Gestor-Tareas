@@ -1,6 +1,6 @@
 import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
-import { env } from '../config/env';
+import { getAllowedOrigins } from '../config/cors';
 import { getBoardRoomName, registerSocketServer } from './board.events';
 import { authenticateSocket, canJoinBoardRoom, type SocketUser } from './socket.auth';
 
@@ -19,7 +19,7 @@ function getUniquePresenceList(boardId: string): SocketUser[] {
 export function createSocketServer(httpServer: HttpServer): Server {
   const io = new Server(httpServer, {
     cors: {
-      origin: [env.CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+      origin: getAllowedOrigins(),
       credentials: true,
     },
   });

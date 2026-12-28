@@ -36,6 +36,7 @@ Proyecto Full-Stack Kanban con autenticación segura, colaboración en tiempo re
 | Frontend Tasks & DnD (`features/tasks`) | ✅ Completado | `@dnd-kit` (`pointerWithin` + `closestCorners`), filtros, detalle y dependencias |
 | Frontend Focus Capsule & Flow Radar (`features/focus`) | ✅ Completado | Barra flotante en vivo optimista, drawer Flow Radar, `TaskAgingBadge` |
 | E2E Verification (Playwright) | ✅ Completado | `1 passed (41.8s)` — Auth, Board, Tasks, Filtros, DnD, Focus Capsule, Flow Radar, Bloqueadores, 403 Ownership, Realtime Socket.IO y 0 leaks |
+| Deploy Readiness (Vercel + Render) | ✅ Completado | `frontend/vercel.json`, `render.yaml`, `DEPLOY.md`, CORS multi-origen y normalización de URLs |
 
 ---
 

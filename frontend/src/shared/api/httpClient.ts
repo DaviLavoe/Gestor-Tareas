@@ -1,6 +1,6 @@
 import { ApiClientError, type ApiErrorResponse, type ApiSuccessResponse } from '../types/api.types';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
+const API_BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '');
 const TOKEN_KEY = 'kinetik_auth_token';
 
 export function getStoredToken(): string | null {

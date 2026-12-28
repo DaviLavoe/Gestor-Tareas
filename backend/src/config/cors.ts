@@ -1,15 +1,24 @@
 import type { CorsOptions } from 'cors';
 import { env } from './env';
 
-const allowedOrigins = new Set([
-  env.CLIENT_URL,
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-]);
+function normalizeOrigin(origin: string): string {
+  return origin.trim().replace(/\/+$/, '');
+}
+
+export function getAllowedOrigins(): string[] {
+  const configured = env.CLIENT_URL.split(',')
+    .map(normalizeOrigin)
+    .filter(Boolean);
+  return Array.from(
+    new Set([...configured, 'http://localhost:5173', 'http://127.0.0.1:5173'])
+  );
+}
+
+const allowedOrigins = new Set(getAllowedOrigins());
 
 export const corsOptions: CorsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.has(origin)) {
+    if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
       callback(null, true);
       return;
     }

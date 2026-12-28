@@ -4,7 +4,7 @@ import { getStoredToken } from './httpClient';
 let socket: Socket | null = null;
 let socketToken: string | null = null;
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || undefined;
+const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL ?? '').replace(/\/+$/, '') || undefined;
 
 export function getSocket(): Socket | null {
   const token = getStoredToken();
