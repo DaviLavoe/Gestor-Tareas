@@ -1,4 +1,4 @@
-import { Layers3, LogOut, Plus, Trash2, X } from 'lucide-react';
+import { KeyRound, Layers3, LogOut, Plus, Trash2, X } from 'lucide-react';
 import { Avatar } from '../../../shared/components/Avatar';
 import { cn } from '../../../shared/utils/cn';
 import { pluralize } from '../../../shared/utils/date.utils';
@@ -14,6 +14,7 @@ interface BoardSidebarProps {
   onSelectBoard: (id: string) => void;
   onOpenCreate: () => void;
   onDeleteBoard: (id: string) => void;
+  onChangePassword: () => void;
   onLogout: () => void;
 }
 
@@ -26,6 +27,7 @@ export function BoardSidebar({
   onSelectBoard,
   onOpenCreate,
   onDeleteBoard,
+  onChangePassword,
   onLogout,
 }: BoardSidebarProps) {
   const sidebarContent = (
@@ -142,15 +144,29 @@ export function BoardSidebar({
             <p className="text-[11px] text-[#7D7B75] truncate">{user.email}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onLogout}
-          title="Cerrar sesión"
-          aria-label="Cerrar sesión"
-          className="p-2 rounded-lg text-[#64635E] hover:text-[#B91C1C] hover:bg-[#DC2626]/8 transition-colors cursor-pointer shrink-0"
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onChangePassword();
+            }}
+            title="Actualizar contraseña"
+            aria-label="Actualizar contraseña"
+            className="p-2 rounded-lg text-[#64635E] hover:text-[#0F766E] hover:bg-[#0F766E]/8 transition-colors cursor-pointer shrink-0"
+          >
+            <KeyRound className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            className="p-2 rounded-lg text-[#64635E] hover:text-[#B91C1C] hover:bg-[#DC2626]/8 transition-colors cursor-pointer shrink-0"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,11 +1,19 @@
+import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { env } from '../../config/env';
 import { Errors } from '../../utils/AppError';
 import { signAccessToken } from '../../utils/jwt';
+import { sendVerificationCodeEmail } from '../../utils/mailer';
 import { comparePassword, hashPassword } from '../../utils/password';
 import { authRepository } from './auth.repository';
 import { toPublicUser, type AuthResponseDTO, type PublicUserDTO } from './auth.dto';
-import type { GoogleLoginInput, LoginInput, RegisterInput } from './auth.schema';
+import type {
+  GoogleLoginInput,
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+  UpdatePasswordWithCodeInput,
+} from './auth.schema';
 
 const AVATAR_PALETTE = [
   '#0F766E',
@@ -17,12 +25,87 @@ const AVATAR_PALETTE = [
   '#4D7C0F',
 ];
 
+const RESET_CODE_EXPIRY_MINUTES = 15;
+const RESET_CODE_COOLDOWN_MS = 30_000;
+const RESET_CODE_MAX_ATTEMPTS = 5;
+
 function pickAvatarColor(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   }
   return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+}
+
+function generateSixDigitCode(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function hashVerificationCode(userId: string, code: string): string {
+  return crypto.createHmac('sha256', env.JWT_SECRET).update(`${userId}:${code}`).digest('hex');
+}
+
+function verifyCodeHash(userId: string, code: string, expectedHash: string): boolean {
+  const actual = Buffer.from(hashVerificationCode(userId, code), 'hex');
+  const expected = Buffer.from(expectedHash, 'hex');
+  if (actual.length !== expected.length) return false;
+  return crypto.timingSafeEqual(actual, expected);
+}
+
+async function issueVerificationCode(
+  user: { id: string; name: string; email: string },
+  purpose: 'recovery' | 'update'
+) {
+  const recent = await authRepository.findRecentUnusedResetCodeSince(
+    user.id,
+    new Date(Date.now() - RESET_CODE_COOLDOWN_MS)
+  );
+  if (recent) {
+    throw Errors.badRequest('Espera unos segundos antes de solicitar un nuevo código');
+  }
+
+  const code = generateSixDigitCode();
+  const codeHash = hashVerificationCode(user.id, code);
+  const expiresAt = new Date(Date.now() + RESET_CODE_EXPIRY_MINUTES * 60_000);
+
+  await authRepository.createResetCode(user.id, codeHash, expiresAt);
+  const mail = await sendVerificationCodeEmail({
+    to: user.email,
+    name: user.name,
+    code,
+    purpose,
+  });
+
+  return {
+    sent: true,
+    email: user.email,
+    expiresInMinutes: RESET_CODE_EXPIRY_MINUTES,
+    ...(!mail.delivered ? { devCode: mail.devCode } : {}),
+  };
+}
+
+async function verifyCodeAndSetPassword(userId: string, code: string, newPassword: string) {
+  const active = await authRepository.findLatestActiveResetCode(userId);
+  if (!active) {
+    throw Errors.badRequest('El código expiró o no es válido. Solicita uno nuevo.');
+  }
+
+  if (!verifyCodeHash(userId, code, active.codeHash)) {
+    const nextAttempts = active.attempts + 1;
+    await authRepository.incrementResetCodeAttempts(
+      active.id,
+      nextAttempts >= RESET_CODE_MAX_ATTEMPTS
+    );
+    throw Errors.badRequest(
+      nextAttempts >= RESET_CODE_MAX_ATTEMPTS
+        ? 'Demasiados intentos fallidos. Solicita un nuevo código.'
+        : 'El código de verificación es incorrecto'
+    );
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+  await authRepository.consumeResetCodeAndUpdatePassword(userId, active.id, passwordHash);
+  return { updated: true };
 }
 
 export const authService = {
@@ -130,6 +213,34 @@ export const authService = {
       name: publicUser.name,
     });
     return { token, user: publicUser };
+  },
+
+  async forgotPassword(email: string) {
+    const user = await authRepository.findByEmailSafe(email);
+    if (!user) {
+      throw Errors.notFound('No existe una cuenta registrada con este correo');
+    }
+    return issueVerificationCode(user, 'recovery');
+  },
+
+  async resetPassword(input: ResetPasswordInput) {
+    const user = await authRepository.findByEmailSafe(input.email);
+    if (!user) {
+      throw Errors.notFound('No existe una cuenta registrada con este correo');
+    }
+    return verifyCodeAndSetPassword(user.id, input.code, input.newPassword);
+  },
+
+  async requestPasswordUpdateCode(userId: string) {
+    const user = await authRepository.findByIdSafe(userId);
+    if (!user) {
+      throw Errors.notFound('Usuario no encontrado');
+    }
+    return issueVerificationCode(user, 'update');
+  },
+
+  async updatePasswordWithCode(userId: string, input: UpdatePasswordWithCodeInput) {
+    return verifyCodeAndSetPassword(userId, input.code, input.newPassword);
   },
 
   async getProfile(userId: string): Promise<PublicUserDTO> {

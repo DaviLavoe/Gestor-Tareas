@@ -5,6 +5,7 @@ import { EmptyState } from '../../../shared/components/EmptyState';
 import { useThemeStore } from '../../../shared/hooks/theme.store';
 import { cn } from '../../../shared/utils/cn';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { ChangePasswordModal } from '../../auth/components/ChangePasswordModal';
 import { FlowRadarDrawer } from '../../focus/components/FlowRadarDrawer';
 import { FocusCapsuleBar } from '../../focus/components/FocusCapsuleBar';
 import { useFocusSession } from '../../focus/hooks/useFocusSession';
@@ -36,6 +37,7 @@ export function WorkspacePage() {
   const [createBoardOpen, setCreateBoardOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [viewMode, setViewMode] = useState<BoardViewMode>('kanban');
   const [createTaskColumnId, setCreateTaskColumnId] = useState<string | null>(null);
   const [createTaskDueDate, setCreateTaskDueDate] = useState('');
@@ -134,6 +136,7 @@ export function WorkspacePage() {
         }}
         onOpenCreate={() => setCreateBoardOpen(true)}
         onDeleteBoard={(id) => void boardsState.deleteBoard(id)}
+        onChangePassword={() => setChangePasswordOpen(true)}
         onLogout={logout}
       />
 
@@ -297,11 +300,18 @@ export function WorkspacePage() {
         onToggleArchived={() =>
           tasksState.setFilters((prev) => ({ ...prev, showArchived: !prev.showArchived }))
         }
+        onChangePassword={() => setChangePasswordOpen(true)}
         onSelectBoard={(id) => {
           boardsState.setActiveBoardId(id);
           tasksState.resetFilters();
         }}
         onSelectTask={(taskId) => setSelectedTaskId(taskId)}
+      />
+
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        email={user.email}
+        onClose={() => setChangePasswordOpen(false)}
       />
 
       {activeBoard ? (

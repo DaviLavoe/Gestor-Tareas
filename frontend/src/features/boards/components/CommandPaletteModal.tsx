@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Download,
   Kanban,
+  KeyRound,
   Layers3,
   Moon,
   Plus,
@@ -41,6 +42,7 @@ interface CommandPaletteModalProps {
   onOpenRadar: () => void;
   onExportCsv: () => void;
   onToggleArchived: () => void;
+  onChangePassword: () => void;
   onSelectBoard: (boardId: string) => void;
   onSelectTask: (taskId: string) => void;
 }
@@ -61,6 +63,7 @@ export function CommandPaletteModal({
   onOpenRadar,
   onExportCsv,
   onToggleArchived,
+  onChangePassword,
   onSelectBoard,
   onSelectTask,
 }: CommandPaletteModalProps) {
@@ -141,6 +144,14 @@ export function CommandPaletteModal({
       );
     }
     actions.push({
+      id: 'action-change-password',
+      section: 'Acciones rápidas',
+      title: 'Actualizar mi contraseña',
+      subtitle: 'Enviar código de verificación de 6 dígitos a tu correo',
+      icon: <KeyRound className="h-4 w-4 text-[#0F766E]" />,
+      onSelect: onChangePassword,
+    });
+    actions.push({
       id: 'action-theme',
       section: 'Acciones rápidas',
       title: theme === 'dark' ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro',
@@ -184,6 +195,7 @@ export function CommandPaletteModal({
     boards,
     canEdit,
     hasActiveBoard,
+    onChangePassword,
     onChangeView,
     onExportCsv,
     onNewBoard,

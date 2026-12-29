@@ -38,6 +38,12 @@ const envSchema = z.object({
     .trim()
     .optional()
     .transform((v) => v || '949987505281-gsmc7icv7r71b5599m09cof9gg6q3731.apps.googleusercontent.com'),
+  SMTP_HOST: z.string().trim().optional().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().int().positive().optional().default(465),
+  SMTP_USER: z.string().trim().optional().default(''),
+  SMTP_PASS: z.string().trim().optional().default(''),
+  SMTP_FROM: z.string().trim().optional().default(''),
+  RESEND_API_KEY: z.string().trim().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);

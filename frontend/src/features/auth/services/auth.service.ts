@@ -5,6 +5,7 @@ import type {
   LoginPayload,
   PublicUser,
   RegisterPayload,
+  RequestCodeResponse,
 } from '../types/auth.types';
 
 export const authService = {
@@ -22,6 +23,33 @@ export const authService = {
 
   loginWithGoogle(credential: string) {
     return apiRequest<AuthResponse>('/auth/google', { method: 'POST', body: { credential } });
+  },
+
+  forgotPassword(email: string) {
+    return apiRequest<RequestCodeResponse>('/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+    });
+  },
+
+  resetPassword(payload: { email: string; code: string; newPassword: string }) {
+    return apiRequest<{ updated: boolean }>('/auth/reset-password', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  requestPasswordUpdateCode() {
+    return apiRequest<RequestCodeResponse>('/auth/password/request-code', {
+      method: 'POST',
+    });
+  },
+
+  updatePasswordWithCode(payload: { code: string; newPassword: string }) {
+    return apiRequest<{ updated: boolean }>('/auth/password/update', {
+      method: 'POST',
+      body: payload,
+    });
   },
 
   me() {

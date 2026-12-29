@@ -438,4 +438,105 @@ test.describe('Kinetik Kanban E2E — Full-Stack, Security & Realtime', () => {
     await ctxA.close();
     await ctxB.close();
   });
+
+  test('password recovery & authenticated password update with 6-digit email verification code', async ({
+    browser,
+    request,
+  }) => {
+    const s3 = Date.now() + 2;
+    const oldPassword = 'OldPassword123!';
+    const secondPassword = 'NuevaClaveSegura123!';
+    const thirdPassword = 'TerceraClaveSegura456!';
+    const elena = {
+      name: 'Elena Recupera',
+      email: `elena.${s3}@kinetik-e2e.test`,
+      password: oldPassword,
+    };
+
+    const regRes = await request.post(`${API}/auth/register`, { data: elena });
+    expect(regRes.status()).toBe(201);
+
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    let leakedSecret = false;
+
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('response', async (res) => {
+      if (res.url().includes('/api/')) {
+        const text = await res.text().catch(() => '');
+        if (
+          text.includes('passwordHash') ||
+          text.includes('googleId') ||
+          text.includes('codeHash')
+        ) {
+          leakedSecret = true;
+        }
+      }
+    });
+
+    // 1. Forgot password flow from /auth
+    await page.goto('/auth');
+    await page.getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click();
+    await page.locator('#recover-email').fill(elena.email);
+    await page.getByRole('button', { name: 'Enviar código de verificación' }).click();
+
+    const devCodeEl = page.getByTestId('dev-verification-code');
+    await expect(devCodeEl).toBeVisible();
+    const recoveryCode = (await devCodeEl.textContent())?.trim() ?? '';
+    expect(recoveryCode).toMatch(/^\d{6}$/);
+
+    // 2. Reject wrong verification code
+    const wrongCode = recoveryCode === '000000' ? '111111' : '000000';
+    await page.locator('#recover-code').fill(wrongCode);
+    await page.locator('#recover-new-password').fill(secondPassword);
+    await page.locator('#recover-confirm-password').fill(secondPassword);
+    await page.getByRole('button', { name: 'Actualizar contraseña' }).click();
+    await expect(page.getByText('El código de verificación es incorrecto')).toBeVisible();
+
+    // 3. Accept valid 6-digit code and return to login with success banner
+    await page.locator('#recover-code').fill(recoveryCode);
+    await page.getByRole('button', { name: 'Actualizar contraseña' }).click();
+    await expect(
+      page.getByText('Contraseña actualizada correctamente. Ya puedes iniciar sesión.')
+    ).toBeVisible();
+
+    // 4. Old password fails, new password succeeds
+    const oldLoginRes = await request.post(`${API}/auth/login`, {
+      data: { email: elena.email, password: oldPassword },
+    });
+    expect(oldLoginRes.status()).toBe(401);
+
+    await page.locator('#login-password').fill(secondPassword);
+    await page.locator('form').getByRole('button', { name: 'Iniciar sesión' }).click();
+    await expect(page.getByRole('heading', { name: 'Crea tu primer tablero Kanban' })).toBeVisible();
+
+    // 5. Authenticated password update modal from sidebar
+    await page.getByRole('button', { name: 'Actualizar contraseña' }).click();
+    const pwdModal = page.getByRole('dialog', { name: 'Actualizar contraseña' });
+    await pwdModal.getByRole('button', { name: 'Enviar código a mi correo' }).click();
+
+    const updateDevCodeEl = pwdModal.getByTestId('dev-verification-code');
+    await expect(updateDevCodeEl).toBeVisible();
+    const updateCode = (await updateDevCodeEl.textContent())?.trim() ?? '';
+    expect(updateCode).toMatch(/^\d{6}$/);
+
+    await pwdModal.locator('#update-pwd-code').fill(updateCode);
+    await pwdModal.locator('#update-pwd-new').fill(thirdPassword);
+    await pwdModal.locator('#update-pwd-confirm').fill(thirdPassword);
+    await pwdModal.getByRole('button', { name: 'Actualizar contraseña' }).click();
+    await expect(pwdModal).toBeHidden();
+
+    // Verify third password logs in cleanly
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(page).toHaveURL(/\/auth/);
+    await page.locator('#login-email').fill(elena.email);
+    await page.locator('#login-password').fill(thirdPassword);
+    await page.locator('form').getByRole('button', { name: 'Iniciar sesión' }).click();
+    await expect(page.getByRole('heading', { name: 'Crea tu primer tablero Kanban' })).toBeVisible();
+
+    expect(leakedSecret).toBe(false);
+    expect(errors).toHaveLength(0);
+    await ctx.close();
+  });
 });

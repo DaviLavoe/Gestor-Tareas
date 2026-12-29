@@ -21,24 +21,24 @@ Proyecto Full-Stack Kanban con autenticación segura (correo + Google OAuth 2.0)
 
 | Módulo | Estado | Notas |
 | --- | --- | --- |
-| Neon / PostgreSQL Setup | ✅ Completado | Esquema actualizado con `googleId`, `avatarUrl`, `isArchived`, `Subtask`, `TaskComment`, `BoardLabel`, `TaskLabel`, `Notification`. Sincronizado en local (`prisma db push`). |
-| Root Config & `PROGRESS.md` | ✅ Completado | `.gitignore`, `.env.example` (con `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID`), `package.json`, `neon.ts` |
-| Backend Core (`config`, `middlewares`, `utils`) | ✅ Completado | `env.ts`, `prisma.ts`, Helmet COOP `same-origin-allow-popups`, `cors.ts`, `auth`, `validate`, `error`, `notFound` |
+| Neon / PostgreSQL Setup | ✅ Completado | Esquema actualizado con `googleId`, `avatarUrl`, `isArchived`, `Subtask`, `TaskComment`, `BoardLabel`, `TaskLabel`, `Notification` y `PasswordResetCode`. Sincronizado en local (`prisma db push`). |
+| Root Config & `PROGRESS.md` | ✅ Completado | `.gitignore`, `.env.example` (con `GOOGLE_CLIENT_ID`, `SMTP_*`, `RESEND_API_KEY`), `package.json`, `neon.ts` |
+| Backend Core (`config`, `middlewares`, `utils`) | ✅ Completado | `env.ts`, `prisma.ts`, `mailer.ts` (Gmail SMTP + Resend + fallback seguro dev), Helmet COOP `same-origin-allow-popups`, `cors.ts`, `auth`, `validate`, `error`, `notFound` |
 | Backend Realtime (`socket.server`, `socket.auth`, `board.events`) | ✅ Completado | Rooms por `boardId` y por `userId` (`emitUserEvent` para notificaciones en vivo), presencia, edición simultánea y nuevos eventos de columnas/etiquetas/comentarios/archivado |
-| Backend Auth (`modules/auth`) | ✅ Completado | Register, login (aviso claro si cuenta es Google), profile, `GET /providers`, `POST /google` con `google-auth-library` (sin `passwordHash` ni `googleId` expuestos) |
+| Backend Auth (`modules/auth`) | ✅ Completado | Register, login (aviso claro si cuenta es Google), profile, `GET /providers`, `POST /google`, recuperación y actualización de contraseña con código OTP de 6 dígitos (`forgot-password`, `reset-password`, `password/request-code`, `password/update`) |
 | Backend Notifications (`modules/notifications`) | ✅ Completado | Listado, conteo de no leídas, marcar leída y marcar todas leídas; dispara en invitación, cambio de rol, asignación, bloqueador resuelto y `@mención` |
 | Backend Boards (`modules/boards`) | ✅ Completado | CRUD, 4 plantillas (`KANBAN`, `SCRUM`, `STUDY`, `ROADMAP`), etiquetas por defecto, invitación, actualización de roles (`PATCH /members/:memberUserId`), CRUD de etiquetas (`labels`) |
 | Backend Columns (`modules/columns`) | ✅ Completado | CRUD, límites WIP y `PATCH /reorder` transaccional (registrado antes de `/:columnId`) |
 | Backend Tasks (`modules/tasks`) | ✅ Completado | CRUD, filtros (incluyendo `labelId` e `includeArchived`), drag & drop, archivado masivo (`archive-completed`), `Subtask`, `TaskLabel`, `TaskComment` + `@menciones`, historial `activity`, `TaskDependency` |
 | Backend Focus & Flow Radar (`modules/focus`) | ✅ Completado | Live Focus Capsule (start/stop/acumulado) + radar de flujo + `analytics` (tasa de finalización, tiempo medio, barras por columna/prioridad, ranking de enfoque), excluyendo archivadas de alertas activas |
 | Frontend Shared (`api`, `components`, `hooks`, `utils`) | ✅ Completado | `httpClient`, `socketClient`, `theme.store` (Modo Oscuro persistente), `Avatar` con soporte de foto de Google (`avatarUrl`) y fallback a iniciales |
-| Frontend Auth (`features/auth`) | ✅ Completado | Login/Registro + `GoogleSignInButton` (SDK oficial cuando hay Client ID + guía inline de 3 pasos mientras tanto) + toggle de modo oscuro |
+| Frontend Auth (`features/auth`) | ✅ Completado | Login/Registro + `GoogleSignInButton` + `ForgotPasswordForm` (2 pasos con OTP) + `ChangePasswordModal` (autenticado, sidebar y `Ctrl+K`) + toggle de modo oscuro |
 | Frontend Boards & Workspace (`features/boards`) | ✅ Completado | Selector de 4 plantillas, editor inline de roles en `InviteMemberModal`, `BoardHeader` con cambio de vista (**Kanban / Calendario / Tabla**), campana de notificaciones, toggle Modo Oscuro, paleta rápida `Ctrl/Cmd+K` |
 | Frontend Tasks & DnD (`features/tasks`) | ✅ Completado | Drag & drop de tareas y columnas (`col:` collision isolation), menú de columna (renombrar, mover izq/der, archivar completadas), `TaskCalendarView`, `TaskTableView`, `TaskDetailModal` en 3 pestañas (**Detalles / Subtareas / Actividad**), toggle optimista de subtareas, etiquetas y archivado/restauración |
 | Frontend Notifications (`features/notifications`) | ✅ Completado | `NotificationsPopover` en tiempo real con Socket.IO y navegación directa a tablero/tarea |
 | Frontend Focus Capsule & Flow Radar (`features/focus`) | ✅ Completado | `FlowRadarDrawer` con pestañas **Alertas / Analíticas**, **Ranking de Enfoque** y exportación UTF-8 BOM **Exportar CSV** (`exportBoardCsv.ts`) |
-| E2E Verification (Playwright) | ✅ Completado | `2 passed (21.3s)` — Suite original completa sin regresiones + suite de nuevas funciones (Google button, plantillas, subtareas optimistas, etiquetas, comentarios `@mención`, vistas Calendario/Tabla, reordenar columnas, archivar/restaurar, analíticas, CSV, modo oscuro, `Ctrl+K`, notificaciones y 0 leaks de `passwordHash` / `googleId`) |
-| Deploy Readiness (Vercel + Render) | ✅ Completado | Producción en `https://kinetik-kanban.vercel.app`. Ver [DEPLOY.md](DEPLOY.md) para sincronizar Prisma en Neon y activar `GOOGLE_CLIENT_ID`. |
+| E2E Verification (Playwright) | ✅ Completado | `3 passed` — Suite original + nuevas funciones + recuperación y actualización de contraseña con código de 6 dígitos (0 leaks de `passwordHash` / `googleId` / `codeHash`) |
+| Deploy Readiness (Vercel + Render) | ✅ Completado | Producción en `https://kinetik-kanban.vercel.app`. Ver [DEPLOY.md](DEPLOY.md) para configurar `SMTP_USER` y `SMTP_PASS` de Gmail y ejecutar `prisma db push`. |
 
 ---
 
@@ -51,6 +51,10 @@ Proyecto Full-Stack Kanban con autenticación segura (correo + Google OAuth 2.0)
 | POST | `/api/auth/register` | No | Registro de usuario | ✅ |
 | POST | `/api/auth/login` | No | Inicio de sesión (JWT) | ✅ |
 | POST | `/api/auth/google` | No | Inicio de sesión / registro / vinculación con Google ID Token | ✅ |
+| POST | `/api/auth/forgot-password` | No | Enviar código OTP de 6 dígitos para recuperar contraseña | ✅ |
+| POST | `/api/auth/reset-password` | No | Verificar código OTP y establecer nueva contraseña | ✅ |
+| POST | `/api/auth/password/request-code` | Sí | Enviar código OTP de 6 dígitos al correo de la sesión actual | ✅ |
+| POST | `/api/auth/password/update` | Sí | Verificar código OTP y actualizar contraseña autenticado | ✅ |
 | GET | `/api/auth/me` | Sí | Perfil autenticado | ✅ |
 | GET | `/api/notifications` | Sí | Listar notificaciones y conteo de no leídas | ✅ |
 | POST | `/api/notifications/read-all` | Sí | Marcar todas las notificaciones como leídas | ✅ |

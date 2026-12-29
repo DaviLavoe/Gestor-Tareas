@@ -17,6 +17,13 @@ export interface AuthProvidersResponse {
   googleClientId: string | null;
 }
 
+export interface RequestCodeResponse {
+  sent: boolean;
+  email: string;
+  expiresInMinutes: number;
+  devCode?: string;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;

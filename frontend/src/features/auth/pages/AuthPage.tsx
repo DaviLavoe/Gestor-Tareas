@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Activity, Layers3, Moon, Radio, ShieldCheck, Sun } from 'lucide-react';
 import { useThemeStore } from '../../../shared/hooks/theme.store';
+import { ForgotPasswordForm } from '../components/ForgotPasswordForm';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { LoginForm } from '../components/LoginForm';
 import { RegisterForm } from '../components/RegisterForm';
 import { useAuth } from '../hooks/useAuth';
 
 export function AuthPage() {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [prefilledEmail, setPrefilledEmail] = useState('');
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const { isAuthenticated, submitting, error, setError, login, register, loginWithGoogle } =
     useAuth();
   const { theme, toggleTheme } = useThemeStore();
@@ -17,8 +20,9 @@ export function AuthPage() {
     return <Navigate to="/" replace />;
   }
 
-  const switchMode = (next: 'login' | 'register') => {
+  const switchMode = (next: 'login' | 'register' | 'forgot') => {
     setError(null);
+    setSuccessNotice(null);
     setMode(next);
   };
 
@@ -102,47 +106,76 @@ export function AuthPage() {
           <div className="bg-white border border-[#E6E4DF] rounded-2xl p-7 shadow-xs space-y-6">
             <div>
               <h2 className="text-2xl font-bold text-[#161614]">
-                {mode === 'login' ? 'Bienvenido de vuelta' : 'Crea tu espacio'}
+                {mode === 'login'
+                  ? 'Bienvenido de vuelta'
+                  : mode === 'register'
+                    ? 'Crea tu espacio'
+                    : 'Recuperar contraseña'}
               </h2>
               <p className="text-sm text-[#64635E] mt-1">
                 {mode === 'login'
                   ? 'Ingresa para continuar gestionando tus tableros.'
-                  : 'Empieza a colaborar en tiempo real en segundos.'}
+                  : mode === 'register'
+                    ? 'Empieza a colaborar en tiempo real en segundos.'
+                    : 'Verifica tu correo con un código de 6 dígitos.'}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F1F0EC] border border-[#E6E4DF]">
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className={`h-8 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                  mode === 'login'
-                    ? 'bg-white text-[#161614] shadow-xs'
-                    : 'text-[#64635E] hover:text-[#161614]'
-                }`}
-              >
-                Iniciar sesión
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode('register')}
-                className={`h-8 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                  mode === 'register'
-                    ? 'bg-white text-[#161614] shadow-xs'
-                    : 'text-[#64635E] hover:text-[#161614]'
-                }`}
-              >
-                Registrarse
-              </button>
-            </div>
+            {mode !== 'forgot' ? (
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F1F0EC] border border-[#E6E4DF]">
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className={`h-8 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                    mode === 'login'
+                      ? 'bg-white text-[#161614] shadow-xs'
+                      : 'text-[#64635E] hover:text-[#161614]'
+                  }`}
+                >
+                  Iniciar sesión
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('register')}
+                  className={`h-8 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                    mode === 'register'
+                      ? 'bg-white text-[#161614] shadow-xs'
+                      : 'text-[#64635E] hover:text-[#161614]'
+                  }`}
+                >
+                  Registrarse
+                </button>
+              </div>
+            ) : null}
 
             {mode === 'login' ? (
-              <LoginForm submitting={submitting} error={error} onSubmit={login} />
-            ) : (
+              <LoginForm
+                submitting={submitting}
+                error={error}
+                defaultEmail={prefilledEmail}
+                successNotice={successNotice}
+                onForgotPassword={() => switchMode('forgot')}
+                onSubmit={login}
+              />
+            ) : mode === 'register' ? (
               <RegisterForm submitting={submitting} error={error} onSubmit={register} />
+            ) : (
+              <ForgotPasswordForm
+                onBackToLogin={() => switchMode('login')}
+                onSuccess={(updatedEmail) => {
+                  setPrefilledEmail(updatedEmail);
+                  setError(null);
+                  setSuccessNotice(
+                    'Contraseña actualizada correctamente. Ya puedes iniciar sesión.'
+                  );
+                  setMode('login');
+                }}
+              />
             )}
 
-            <GoogleSignInButton disabled={submitting} onCredential={loginWithGoogle} />
+            {mode !== 'forgot' ? (
+              <GoogleSignInButton disabled={submitting} onCredential={loginWithGoogle} />
+            ) : null}
           </div>
         </div>
       </main>

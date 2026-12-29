@@ -49,6 +49,30 @@ El login con Google funciona tanto en local como en producción **en cuanto agre
 
 ---
 
+## Paso 3: Configurar envío real de códigos de verificación por correo (Gmail SMTP)
+
+Para que los códigos de 6 dígitos de **Recuperar contraseña** y **Actualizar contraseña** lleguen realmente al correo registrado en producción:
+
+1. Activa la **Verificación en 2 pasos** en tu cuenta Google (si aún no la tienes): https://myaccount.google.com/security
+2. Crea una **Contraseña de aplicación** para correo: https://myaccount.google.com/apppasswords
+   - Nombre sugerido: `Kinetik Kanban`
+   - Google te dará una clave de 16 letras (ej. `abcd efgh ijkl mnop`).
+3. Agrega estas variables en **Vercel** (`Settings → Environment Variables`) y en tu `.env` local:
+   ```env
+   SMTP_HOST="smtp.gmail.com"
+   SMTP_PORT=465
+   SMTP_USER="tu-correo@gmail.com"
+   SMTP_PASS="abcdefghijklmnop"
+   SMTP_FROM="Kinetik Kanban <tu-correo@gmail.com>"
+   ```
+   *(El servidor también quita espacios automáticamente si pegas la contraseña de aplicación con espacios. Como alternativa, también soporta `RESEND_API_KEY`.)*
+4. Redeploy en Vercel para aplicar las variables:
+   ```bash
+   vercel deploy --prod --yes
+   ```
+
+---
+
 ## Redeploy rápido desde la raíz
 
 ```bash

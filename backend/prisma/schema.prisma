@@ -39,6 +39,7 @@ model User {
   focusSessions FocusSession[]
   comments      TaskComment[]
   notifications Notification[]
+  resetCodes    PasswordResetCode[]
 
   @@map("users")
 }
@@ -248,4 +249,19 @@ model Notification {
 
   @@index([userId, read, createdAt])
   @@map("notifications")
+}
+
+model PasswordResetCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt, expiresAt])
+  @@map("password_reset_codes")
 }
