@@ -11,10 +11,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-[#0F766E] text-white hover:bg-[#0D615B] border border-transparent shadow-xs',
-  secondary: 'bg-white text-[#161614] border border-[#E6E4DF] hover:bg-[#F1F0EC] hover:border-[#D5D2CA]',
-  ghost: 'bg-transparent text-[#64635E] hover:text-[#161614] hover:bg-[#F1F0EC] border border-transparent',
-  danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-transparent',
+  primary:
+    'bg-[#0F766E] text-white [@media(hover:hover)]:hover:bg-[#0D615B] border border-transparent shadow-[0_1px_2px_rgba(15,118,110,0.22)]',
+  secondary:
+    'bg-white text-[#161614] border border-[#E6E4DF] [@media(hover:hover)]:hover:bg-[#F0EFEA] [@media(hover:hover)]:hover:border-[#D3D0C7] shadow-[0_1px_1px_rgba(22,22,20,0.03)]',
+  ghost:
+    'bg-transparent text-[#64635E] [@media(hover:hover)]:hover:text-[#161614] [@media(hover:hover)]:hover:bg-[#F0EFEA] border border-transparent',
+  danger:
+    'bg-[#DC2626] text-white [@media(hover:hover)]:hover:bg-[#B91C1C] border border-transparent',
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -38,7 +42,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center font-medium transition-all duration-150 ease-out cursor-pointer',
+        'inline-flex items-center justify-center font-medium select-none transition-all duration-150 ease-out cursor-pointer',
         'active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/35',
         variantClasses[variant],

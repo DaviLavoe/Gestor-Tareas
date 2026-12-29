@@ -182,7 +182,9 @@ test.describe('Kinetik Kanban E2E — Full-Stack, Security & Realtime', () => {
     await pageA.getByRole('button', { name: /Equipo/ }).click();
     await pageA.locator('#invite-email').fill(userB.email);
     await pageA.getByRole('button', { name: 'Invitar' }).click();
-    await expect(pageA.getByText(userB.name, { exact: true })).toBeVisible();
+    await expect(
+      pageA.getByRole('dialog', { name: 'Equipo del tablero' }).getByText(userB.name, { exact: true })
+    ).toBeVisible();
     await pageA.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
     const contextB = await browser.newContext();

@@ -32,8 +32,8 @@ Proyecto Full-Stack Kanban con autenticación segura, colaboración en tiempo re
 | Backend Focus & Flow Radar (`modules/focus`) | ✅ Completado | Live Focus Capsule (start/stop/acumulado) + radar de flujo |
 | Frontend Shared (`api`, `components`, `hooks`, `utils`) | ✅ Completado | `httpClient`, `socketClient`, UI primitives, fechas relativas/plurales |
 | Frontend Auth (`features/auth`) | ✅ Completado | Login/Registro editorial con persistencia de sesión |
-| Frontend Boards (`features/boards`) | ✅ Completado | Sidebar, Header, presencia en vivo, equipo, `useBoardRealtime` (refs estables) |
-| Frontend Tasks & DnD (`features/tasks`) | ✅ Completado | `@dnd-kit` (`pointerWithin` + `closestCorners`), filtros, detalle y dependencias |
+| Frontend Boards (`features/boards`) | ✅ Completado | Drawer móvil deslizable, header compacto responsive, presencia en vivo, equipo, `useBoardRealtime` (refs estables + smart fallback) |
+| Frontend Tasks & DnD (`features/tasks`) | ✅ Completado | `@dnd-kit`, tira móvil de salto entre columnas con *scroll-snap*, filtros colapsables con contador reconciliado, tarjetas elevadas y bottom-sheets |
 | Frontend Focus Capsule & Flow Radar (`features/focus`) | ✅ Completado | Barra flotante en vivo optimista, drawer Flow Radar, `TaskAgingBadge` |
 | E2E Verification (Playwright) | ✅ Completado | `1 passed (41.8s)` — Auth, Board, Tasks, Filtros, DnD, Focus Capsule, Flow Radar, Bloqueadores, 403 Ownership, Realtime Socket.IO y 0 leaks |
 | Deploy Readiness (Vercel + Render) | ✅ Completado | Full-stack desplegado en `https://kinetik-kanban.vercel.app` con **Vercel Services** (Vite + Express + Prisma/Neon, fallback de sincronización en vivo activo). `render.yaml` disponible si se desea WebSockets dedicados. |

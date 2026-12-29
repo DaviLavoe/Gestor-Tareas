@@ -19,7 +19,7 @@ export function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] flex flex-col lg:flex-row">
+    <div className="min-h-dvh bg-[#F7F6F3] flex flex-col lg:flex-row">
       <section className="hidden lg:flex lg:w-[48%] bg-[#161614] text-[#F7F6F3] p-12 flex-col justify-between relative overflow-hidden">
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
@@ -73,11 +73,16 @@ export function AuthPage() {
 
       <main className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md space-y-6">
-          <div className="lg:hidden flex items-center gap-2.5 justify-center">
-            <div className="h-9 w-9 rounded-xl bg-[#0F766E] flex items-center justify-center">
-              <Layers3 className="h-5 w-5 text-white" />
+          <div className="lg:hidden text-center space-y-1.5">
+            <div className="inline-flex items-center gap-2.5 justify-center">
+              <div className="h-9 w-9 rounded-xl bg-[#0F766E] flex items-center justify-center shadow-xs">
+                <Layers3 className="h-5 w-5 text-white" />
+              </div>
+              <span className="font-display font-bold text-xl tracking-tight">Kinetik</span>
             </div>
-            <span className="font-display font-bold text-xl tracking-tight">Kinetik</span>
+            <p className="text-xs text-[#64635E]">
+              Kanban en tiempo real con Live Focus Capsule & Flow Radar
+            </p>
           </div>
 
           <div className="bg-white border border-[#E6E4DF] rounded-2xl p-7 shadow-xs space-y-6">

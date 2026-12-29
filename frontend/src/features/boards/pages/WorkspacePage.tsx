@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Layers3, Plus } from 'lucide-react';
+import { Layers3, Menu, Plus } from 'lucide-react';
 import { Button } from '../../../shared/components/Button';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -24,6 +24,7 @@ export function WorkspacePage() {
   const boardsState = useBoards();
   const { activeBoard, setActiveBoard, reloadBoard } = boardsState;
 
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createBoardOpen, setCreateBoardOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createTaskColumnId, setCreateTaskColumnId] = useState<string | null>(null);
@@ -69,7 +70,7 @@ export function WorkspacePage() {
       : null;
 
   return (
-    <div className="h-screen flex bg-[#F7F6F3] overflow-hidden">
+    <div className="h-dvh flex bg-[#F7F6F3] overflow-hidden">
       <BoardSidebar
         user={user}
         boards={boardsState.boards.map((b) =>
@@ -78,6 +79,8 @@ export function WorkspacePage() {
             : b
         )}
         activeBoardId={boardsState.activeBoardId}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
         onSelectBoard={(id) => {
           boardsState.setActiveBoardId(id);
           tasksState.resetFilters();
@@ -87,24 +90,38 @@ export function WorkspacePage() {
         onLogout={logout}
       />
 
-      <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <main className="flex-1 flex flex-col min-w-0 h-dvh overflow-hidden">
         {boardsState.loadingList || boardsState.loadingBoard ? (
-          <div className="flex-1 flex items-center justify-center text-sm text-[#64635E]">
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 text-sm text-[#64635E]">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#0F766E] border-t-transparent" />
             Cargando espacio de trabajo…
           </div>
         ) : !activeBoard ? (
-          <div className="flex-1 flex items-center justify-center">
-            <EmptyState
-              icon={<Layers3 className="h-6 w-6" />}
-              title="Crea tu primer tablero Kanban"
-              description="Organiza tareas con drag & drop, colabora en tiempo real y activa cápsulas de enfoque con métricas de flujo."
-              action={
-                <Button onClick={() => setCreateBoardOpen(true)}>
-                  <Plus className="h-4 w-4" />
-                  Crear tablero
-                </Button>
-              }
-            />
+          <div className="flex-1 flex flex-col">
+            <div className="lg:hidden px-4 h-14 border-b border-[#E6E4DF] bg-white flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Abrir tableros"
+                className="h-9 w-9 -ml-1 rounded-lg flex items-center justify-center text-[#161614] hover:bg-[#F0EFEA]"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <span className="font-display font-bold text-base">Kinetik</span>
+            </div>
+            <div className="flex-1 flex items-center justify-center">
+              <EmptyState
+                icon={<Layers3 className="h-6 w-6" />}
+                title="Crea tu primer tablero Kanban"
+                description="Organiza tareas con drag & drop, colabora en tiempo real y activa cápsulas de enfoque con métricas de flujo."
+                action={
+                  <Button onClick={() => setCreateBoardOpen(true)}>
+                    <Plus className="h-4 w-4" />
+                    Crear tablero
+                  </Button>
+                }
+              />
+            </div>
           </div>
         ) : (
           <>
@@ -113,6 +130,7 @@ export function WorkspacePage() {
               onlineUsers={onlineUsers}
               alertCount={focus.alertCount}
               canEdit={canEdit}
+              onOpenMenu={() => setMobileMenuOpen(true)}
               onOpenRadar={focus.openRadar}
               onOpenInvite={() => setInviteOpen(true)}
               onOpenNewTask={() => setCreateTaskColumnId(activeBoard.columns[0]?.id ?? null)}
@@ -124,6 +142,8 @@ export function WorkspacePage() {
               onReset={tasksState.resetFilters}
               hasActiveFilters={tasksState.hasActiveFilters}
               members={activeBoard.members}
+              totalCount={activeBoard.tasks.length}
+              visibleCount={tasksState.filteredTasks.length}
             />
 
             <KanbanBoard

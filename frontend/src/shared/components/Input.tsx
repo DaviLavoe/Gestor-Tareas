@@ -17,9 +17,9 @@ export function Input({ label, error, className, id, ...props }: InputProps) {
       <input
         id={id}
         className={cn(
-          'w-full h-9 px-3 rounded-lg border bg-white text-sm text-[#161614] placeholder:text-[#9A9891]',
-          'transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/25 focus:border-[#0F766E]',
-          error ? 'border-[#DC2626]' : 'border-[#E6E4DF] hover:border-[#D5D2CA]',
+          'w-full h-10 sm:h-9 px-3 rounded-xl sm:rounded-lg border bg-white text-base sm:text-sm text-[#161614] placeholder:text-[#9A9891]',
+          'transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]',
+          error ? 'border-[#DC2626]' : 'border-[#E6E4DF] hover:border-[#D3D0C7]',
           className
         )}
         {...props}
@@ -45,9 +45,9 @@ export function Textarea({ label, error, className, id, ...props }: TextareaProp
       <textarea
         id={id}
         className={cn(
-          'w-full px-3 py-2 rounded-lg border bg-white text-sm text-[#161614] placeholder:text-[#9A9891]',
-          'transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/25 focus:border-[#0F766E]',
-          error ? 'border-[#DC2626]' : 'border-[#E6E4DF] hover:border-[#D5D2CA]',
+          'w-full px-3 py-2.5 sm:py-2 rounded-xl sm:rounded-lg border bg-white text-base sm:text-sm text-[#161614] placeholder:text-[#9A9891]',
+          'transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]',
+          error ? 'border-[#DC2626]' : 'border-[#E6E4DF] hover:border-[#D3D0C7]',
           className
         )}
         {...props}

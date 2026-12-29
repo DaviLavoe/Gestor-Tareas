@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { AlertTriangle, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Inbox, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { cn } from '../../../shared/utils/cn';
 import type { KanbanColumn as ColumnType, PresenceUser, TaskItem } from '../../boards/types/board.types';
 import { TaskCard } from './TaskCard';
@@ -15,6 +15,13 @@ interface KanbanColumnProps {
   onOpenTask: (task: TaskItem) => void;
   onUpdateColumn: (columnId: string, payload: { title?: string; wipLimit?: number | null }) => void;
   onDeleteColumn: (columnId: string) => void;
+}
+
+function getColumnDotColor(title: string): string {
+  if (/progreso|doing|curso|desarrollo/i.test(title)) return 'bg-[#0F766E]';
+  if (/revisión|revision|review|qa|prueba/i.test(title)) return 'bg-[#D97706]';
+  if (/completado|done|finalizado|hecho/i.test(title)) return 'bg-[#16A34A]';
+  return 'bg-[#9A9891]';
 }
 
 export function KanbanColumn({
@@ -38,20 +45,21 @@ export function KanbanColumn({
       ref={setNodeRef}
       data-testid={`kanban-column-${column.id}`}
       className={cn(
-        'w-[272px] shrink-0 flex flex-col rounded-2xl border transition-colors duration-150',
+        'w-[84vw] max-w-[300px] sm:w-[276px] shrink-0 snap-center md:snap-align-none flex flex-col rounded-2xl border transition-colors duration-150',
         isOver
           ? 'bg-[#0F766E]/6 border-[#0F766E]/45'
           : wipExceeded
             ? 'bg-[#D97706]/5 border-[#D97706]/35'
-            : 'bg-[#F1F0EC]/80 border-[#E6E4DF]'
+            : 'bg-[#F0EFEA]/90 border-[#E6E4DF]'
       )}
     >
       <div className="px-3.5 py-3 flex items-center justify-between gap-2 relative">
         <div className="flex items-center gap-2 min-w-0">
+          <span className={cn('h-2 w-2 rounded-full shrink-0', getColumnDotColor(column.title))} />
           <h3 className="text-[13px] font-bold text-[#161614] truncate">{column.title}</h3>
           <span
             className={cn(
-              'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold tabular-nums',
+              'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold tabular-nums shrink-0',
               wipExceeded
                 ? 'bg-[#D97706]/15 text-[#B45309]'
                 : 'bg-white text-[#64635E] border border-[#E6E4DF]'
@@ -63,12 +71,12 @@ export function KanbanColumn({
         </div>
 
         {canEdit ? (
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
               onClick={() => onAddTask(column.id)}
               aria-label={`Añadir tarea en ${column.title}`}
-              className="p-1 rounded-lg text-[#64635E] hover:text-[#161614] hover:bg-white cursor-pointer"
+              className="p-1.5 rounded-lg text-[#64635E] [@media(hover:hover)]:hover:text-[#161614] [@media(hover:hover)]:hover:bg-white cursor-pointer"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -76,7 +84,7 @@ export function KanbanColumn({
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={`Opciones de ${column.title}`}
-              className="p-1 rounded-lg text-[#64635E] hover:text-[#161614] hover:bg-white cursor-pointer"
+              className="p-1.5 rounded-lg text-[#64635E] [@media(hover:hover)]:hover:text-[#161614] [@media(hover:hover)]:hover:bg-white cursor-pointer"
             >
               <MoreHorizontal className="h-4 w-4" />
             </button>
@@ -86,12 +94,12 @@ export function KanbanColumn({
         {menuOpen ? (
           <div
             onMouseLeave={() => setMenuOpen(false)}
-            className="absolute right-3 top-11 z-30 w-48 rounded-xl bg-white border border-[#E6E4DF] shadow-lg p-2 space-y-1 origin-top-right animate-pop-in"
+            className="absolute right-3 top-11 z-30 w-52 rounded-xl bg-white border border-[#E6E4DF] shadow-xl p-2 space-y-1.5 origin-top-right animate-pop-in"
           >
-            <label className="block px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#64635E]">
+            <label className="block px-2 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#64635E]">
               Límite WIP
             </label>
-            <div className="flex gap-1 px-1 pb-1.5">
+            <div className="flex gap-1 px-1 pb-1">
               {[null, 2, 3, 5, 8].map((val) => (
                 <button
                   key={String(val)}
@@ -127,7 +135,7 @@ export function KanbanColumn({
       </div>
 
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-        <div className="px-2.5 pb-2.5 space-y-2.5 flex-1 min-h-[120px]">
+        <div className="px-2.5 pb-2.5 space-y-2.5 flex-1 min-h-[124px]">
           {tasks.map((task) => (
             <TaskCard
               key={task.id}
@@ -139,8 +147,9 @@ export function KanbanColumn({
           ))}
 
           {tasks.length === 0 ? (
-            <div className="h-24 rounded-xl border border-dashed border-[#D5D2CA] flex items-center justify-center text-xs text-[#9A9891]">
-              Arrastra una tarea aquí
+            <div className="h-28 rounded-xl border border-dashed border-[#D3D0C7] bg-white/35 flex flex-col items-center justify-center gap-1.5 text-center px-4">
+              <Inbox className="h-4 w-4 text-[#B5B2A8]" />
+              <span className="text-xs text-[#8A8880]">Arrastra una tarea aquí</span>
             </div>
           ) : null}
         </div>
@@ -150,7 +159,7 @@ export function KanbanColumn({
         <button
           type="button"
           onClick={() => onAddTask(column.id)}
-          className="mx-2.5 mb-2.5 h-8 rounded-lg text-xs font-medium text-[#64635E] hover:text-[#161614] hover:bg-white/90 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          className="mx-2.5 mb-2.5 h-9 sm:h-8 rounded-xl sm:rounded-lg text-xs font-medium text-[#64635E] [@media(hover:hover)]:hover:text-[#161614] [@media(hover:hover)]:hover:bg-white transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Nueva tarea

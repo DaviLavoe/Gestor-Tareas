@@ -51,10 +51,11 @@ export function TaskCard({
       onClick={() => onOpen(task)}
       className={cn(
         'group rounded-xl bg-white border p-3.5 cursor-pointer select-none',
-        'transition-all duration-150 ease-out hover:border-[#D5D2CA] hover:shadow-sm',
+        'shadow-[0_1px_2px_rgba(22,22,20,0.04)] transition-all duration-150 ease-out',
+        '[@media(hover:hover)]:hover:border-[#D3D0C7] [@media(hover:hover)]:hover:shadow-[0_6px_16px_rgba(22,22,20,0.06)] active:scale-[0.99]',
         isDragging && 'opacity-35',
-        overlay && 'shadow-xl rotate-[1.5deg] border-[#0F766E]/40 cursor-grabbing',
-        activeFocus ? 'border-[#0F766E]/45 focus-card-pulse' : 'border-[#E6E4DF]'
+        overlay && 'shadow-2xl rotate-[1.5deg] border-[#0F766E]/45 cursor-grabbing',
+        activeFocus ? 'border-[#0F766E]/50 focus-card-pulse' : 'border-[#E6E4DF]'
       )}
     >
       <div className="flex items-center justify-between gap-2 mb-2">
@@ -81,12 +82,12 @@ export function TaskCard({
         </div>
       </div>
 
-      <h4 className="text-[13px] font-semibold text-[#161614] leading-snug line-clamp-2">
+      <h4 className="text-[13.5px] font-semibold text-[#161614] leading-snug line-clamp-2">
         {task.title}
       </h4>
 
       {task.description ? (
-        <p className="text-xs text-[#64635E] mt-1 line-clamp-2 leading-relaxed">
+        <p className="text-xs text-[#64635E] mt-1.5 line-clamp-2 leading-relaxed">
           {task.description}
         </p>
       ) : null}
@@ -98,7 +99,7 @@ export function TaskCard({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-[#F1F0EC]">
+      <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-[#F0EFEA]">
         <div className="flex items-center gap-1.5 flex-wrap">
           {due ? (
             <span
@@ -121,7 +122,7 @@ export function TaskCard({
           {task.totalFocusSeconds > 0 ? (
             <span
               title="Tiempo total en Focus Capsule"
-              className="inline-flex items-center gap-0.5 text-[10px] text-[#0F766E] font-medium tabular-nums"
+              className="inline-flex items-center gap-0.5 text-[10px] text-[#0F766E] font-semibold tabular-nums"
             >
               <Timer className="h-2.5 w-2.5" />
               {formatFocusSummary(task.totalFocusSeconds)}

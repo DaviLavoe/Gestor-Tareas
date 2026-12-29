@@ -72,7 +72,7 @@ export function DependencySelector({
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="flex-1 h-8 px-2.5 rounded-lg border border-[#E6E4DF] bg-white text-xs text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/25"
+            className="flex-1 min-w-0 h-9 sm:h-8 px-2.5 rounded-xl sm:rounded-lg border border-[#E6E4DF] bg-white text-xs text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/25"
           >
             <option value="">Seleccionar tarea bloqueadora…</option>
             {candidates.map((c) => (

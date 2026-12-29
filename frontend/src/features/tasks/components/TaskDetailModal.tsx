@@ -236,25 +236,27 @@ export function TaskDetailModal({
           </div>
 
           {canEdit ? (
-            <div className="flex items-center justify-between pt-3 border-t border-[#E6E4DF]">
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E6E4DF]">
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-[#B91C1C] hover:bg-[#DC2626]/8 hover:text-[#B91C1C]"
+                className="text-[#B91C1C] hover:bg-[#DC2626]/8 hover:text-[#B91C1C] whitespace-nowrap shrink-0 px-2 sm:px-2.5"
                 onClick={async () => {
                   const deleted = await onDelete(task.id);
                   if (deleted) onClose();
                 }}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Eliminar tarea
+                <span className="hidden sm:inline">Eliminar tarea</span>
+                <span className="sm:hidden">Eliminar</span>
               </Button>
-              <div className="flex gap-2">
-                <Button variant="secondary" onClick={onClose}>
+              <div className="flex gap-2 shrink-0">
+                <Button variant="secondary" size="sm" onClick={onClose} className="whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-sm">
                   Cancelar
                 </Button>
-                <Button type="submit" loading={saving}>
-                  Guardar cambios
+                <Button type="submit" size="sm" loading={saving} className="whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-sm">
+                  <span className="hidden sm:inline">Guardar cambios</span>
+                  <span className="sm:hidden">Guardar</span>
                 </Button>
               </div>
             </div>
