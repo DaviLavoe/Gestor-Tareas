@@ -65,6 +65,21 @@ export const boardController = {
     }
   },
 
+  async updateMemberRole(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = requireAuthUser(req);
+      const member = await boardService.updateMemberRole(
+        getParam(req, 'boardId'),
+        user.id,
+        getParam(req, 'memberUserId'),
+        req.body
+      );
+      sendSuccess(res, member);
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async removeMember(req: Request, res: Response, next: NextFunction) {
     try {
       const user = requireAuthUser(req);
@@ -72,6 +87,30 @@ export const boardController = {
         getParam(req, 'boardId'),
         user.id,
         getParam(req, 'memberUserId')
+      );
+      sendSuccess(res, result);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createLabel(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = requireAuthUser(req);
+      const label = await boardService.createLabel(getParam(req, 'boardId'), user.id, req.body);
+      sendSuccess(res, label, 201);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async deleteLabel(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = requireAuthUser(req);
+      const result = await boardService.deleteLabel(
+        getParam(req, 'boardId'),
+        getParam(req, 'labelId'),
+        user.id
       );
       sendSuccess(res, result);
     } catch (error) {

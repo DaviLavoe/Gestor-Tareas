@@ -25,16 +25,20 @@ model User {
   id           String           @id @default(cuid())
   name         String
   email        String           @unique
-  passwordHash String
+  passwordHash String?
+  googleId     String?          @unique
+  avatarUrl    String?
   avatarColor  String           @default("#0F766E")
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  ownedBoards    Board[]          @relation("BoardOwner")
-  memberships    BoardMember[]
-  assignedTasks  Task[]           @relation("TaskAssignee")
-  transitions    TaskTransition[]
-  focusSessions  FocusSession[]
+  ownedBoards   Board[]          @relation("BoardOwner")
+  memberships   BoardMember[]
+  assignedTasks Task[]           @relation("TaskAssignee")
+  transitions   TaskTransition[]
+  focusSessions FocusSession[]
+  comments      TaskComment[]
+  notifications Notification[]
 
   @@map("users")
 }
@@ -51,6 +55,7 @@ model Board {
   members BoardMember[]
   columns Column[]
   tasks   Task[]
+  labels  BoardLabel[]
 
   @@index([ownerId])
   @@map("boards")
@@ -99,6 +104,8 @@ model Task {
   dueDate           DateTime?
   position          Int          @default(0)
   assigneeId        String?
+  isArchived        Boolean      @default(false)
+  archivedAt        DateTime?
   columnEnteredAt   DateTime     @default(now())
   totalFocusSeconds Int          @default(0)
   createdAt         DateTime     @default(now())
@@ -111,8 +118,12 @@ model Task {
   blockedBy     TaskDependency[] @relation("BlockedTask")
   blocking      TaskDependency[] @relation("BlockerTask")
   focusSessions FocusSession[]
+  subtasks      Subtask[]
+  comments      TaskComment[]
+  labels        TaskLabel[]
 
   @@index([boardId, columnId, position])
+  @@index([boardId, isArchived])
   @@index([assigneeId])
   @@index([dueDate])
   @@map("tasks")
@@ -164,4 +175,77 @@ model FocusSession {
   @@index([taskId, endedAt])
   @@index([userId, endedAt])
   @@map("focus_sessions")
+}
+
+model Subtask {
+  id        String   @id @default(cuid())
+  taskId    String
+  title     String
+  completed Boolean  @default(false)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, position])
+  @@map("subtasks")
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@map("task_comments")
+}
+
+model BoardLabel {
+  id        String   @id @default(cuid())
+  boardId   String
+  name      String
+  color     String   @default("#0F766E")
+  createdAt DateTime @default(now())
+
+  board Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  tasks TaskLabel[]
+
+  @@unique([boardId, name])
+  @@index([boardId])
+  @@map("board_labels")
+}
+
+model TaskLabel {
+  taskId  String
+  labelId String
+
+  task  Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label BoardLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+  @@index([labelId])
+  @@map("task_labels")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  boardId   String?
+  taskId    String?
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+  @@map("notifications")
 }

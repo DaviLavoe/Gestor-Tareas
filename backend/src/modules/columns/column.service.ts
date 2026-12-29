@@ -29,6 +29,25 @@ export const columnService = {
     return updated;
   },
 
+  async reorderColumns(boardId: string, userId: string, columnIds: string[]) {
+    await assertBoardEditor(boardId, userId);
+    const existing = await columnRepository.findByBoard(boardId);
+    const existingIds = new Set(existing.map((c) => c.id));
+    const uniqueIncoming = new Set(columnIds);
+
+    if (
+      uniqueIncoming.size !== existing.length ||
+      columnIds.length !== existing.length ||
+      columnIds.some((id) => !existingIds.has(id))
+    ) {
+      throw Errors.badRequest('La lista de columnas no coincide con las columnas de este tablero');
+    }
+
+    const ordered = await columnRepository.reorderTransaction(boardId, columnIds);
+    emitBoardEvent(boardId, 'column:reordered', ordered);
+    return ordered;
+  },
+
   async deleteColumn(boardId: string, columnId: string, userId: string) {
     await assertBoardEditor(boardId, userId);
     const existing = await columnRepository.findByIdInBoard(columnId, boardId);

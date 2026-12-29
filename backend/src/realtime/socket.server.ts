@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
 import { getAllowedOrigins } from '../config/cors';
-import { getBoardRoomName, registerSocketServer } from './board.events';
+import { getBoardRoomName, getUserRoomName, registerSocketServer } from './board.events';
 import { authenticateSocket, canJoinBoardRoom, type SocketUser } from './socket.auth';
 
 const boardPresence = new Map<string, Map<string, SocketUser>>();
@@ -29,6 +29,7 @@ export function createSocketServer(httpServer: HttpServer): Server {
 
   io.on('connection', (socket) => {
     const user = socket.data.user as SocketUser;
+    socket.join(getUserRoomName(user.id));
     const joinedBoards = new Set<string>();
 
     const leaveBoard = (boardId: string) => {

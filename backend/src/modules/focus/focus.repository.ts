@@ -76,7 +76,6 @@ export const focusRepository = {
           title: true,
           wipLimit: true,
           position: true,
-          _count: { select: { tasks: true } },
         },
       }),
       prisma.task.findMany({
@@ -87,6 +86,7 @@ export const focusRepository = {
           columnId: true,
           priority: true,
           dueDate: true,
+          isArchived: true,
           columnEnteredAt: true,
           totalFocusSeconds: true,
           assignee: { select: SAFE_USER_SELECT },
@@ -117,6 +117,17 @@ export const focusRepository = {
           fromColumn: { select: { id: true, title: true } },
           toColumn: { select: { id: true, title: true } },
           movedBy: { select: SAFE_USER_SELECT },
+        },
+      }),
+      prisma.focusSession.findMany({
+        where: {
+          endedAt: { not: null },
+          task: { boardId },
+        },
+        select: {
+          durationSeconds: true,
+          userId: true,
+          user: { select: SAFE_USER_SELECT },
         },
       }),
     ]);

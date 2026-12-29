@@ -7,7 +7,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { toast } from '../../../shared/hooks/toast.store';
 import { ApiClientError } from '../../../shared/types/api.types';
 import type { KanbanColumn, TaskItem } from '../../boards/types/board.types';
@@ -19,11 +19,22 @@ export function useKanbanDnd(params: {
   tasks: TaskItem[];
   canEdit: boolean;
   onTasksChange: (updater: (prev: TaskItem[]) => TaskItem[]) => void;
+  onReorderColumns: (columnIds: string[]) => Promise<void>;
   onReload: () => void;
   onAfterMove?: () => void;
 }) {
-  const { boardId, columns, tasks, canEdit, onTasksChange, onReload, onAfterMove } = params;
+  const {
+    boardId,
+    columns,
+    tasks,
+    canEdit,
+    onTasksChange,
+    onReorderColumns,
+    onReload,
+    onAfterMove,
+  } = params;
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);
+  const [activeColumn, setActiveColumn] = useState<KanbanColumn | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -32,23 +43,49 @@ export function useKanbanDnd(params: {
 
   const handleDragStart = (event: DragStartEvent) => {
     if (!canEdit) return;
-    const found = tasks.find((t) => t.id === event.active.id);
+    const idStr = String(event.active.id);
+    if (idStr.startsWith('col:')) {
+      const colId = idStr.slice(4);
+      setActiveColumn(columns.find((c) => c.id === colId) ?? null);
+      setActiveTask(null);
+      return;
+    }
+    const found = tasks.find((t) => t.id === idStr);
     setActiveTask(found ?? null);
+    setActiveColumn(null);
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
+    const draggedCol = activeColumn;
     setActiveTask(null);
+    setActiveColumn(null);
     if (!canEdit || !boardId) return;
 
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const dragged = tasks.find((t) => t.id === active.id);
+    const activeIdStr = String(active.id);
+    const overIdStr = String(over.id);
+
+    // Column reordering branch
+    if (activeIdStr.startsWith('col:') || draggedCol) {
+      const activeColId = activeIdStr.slice(4);
+      const overColId = overIdStr.startsWith('col:') ? overIdStr.slice(4) : overIdStr;
+      const sorted = columns.slice().sort((a, b) => a.position - b.position);
+      const oldIdx = sorted.findIndex((c) => c.id === activeColId);
+      const newIdx = sorted.findIndex((c) => c.id === overColId);
+      if (oldIdx === -1 || newIdx === -1 || oldIdx === newIdx) return;
+      const reordered = arrayMove(sorted, oldIdx, newIdx);
+      await onReorderColumns(reordered.map((c) => c.id));
+      return;
+    }
+
+    // Task moving branch
+    const dragged = tasks.find((t) => t.id === activeIdStr);
     if (!dragged) return;
 
-    const overId = String(over.id);
-    const overColumn = columns.find((c) => c.id === overId);
-    const overTask = tasks.find((t) => t.id === overId);
+    const overColumn = columns.find((c) => c.id === overIdStr);
+    const overTask = tasks.find((t) => t.id === overIdStr);
 
     const targetColumnId = overColumn ? overColumn.id : overTask?.columnId;
     if (!targetColumnId) return;
@@ -73,7 +110,9 @@ export function useKanbanDnd(params: {
       targetColObj &&
       !/backlog/i.test(targetColObj.title)
     ) {
-      toast.warning(`Atención: "${dragged.title}" tiene ${dragged.blockedBy.length} bloqueador(es)`);
+      toast.warning(
+        `Atención: "${dragged.title}" tiene ${dragged.blockedBy.length} bloqueador(es)`
+      );
     }
 
     // Optimistic update
@@ -110,8 +149,12 @@ export function useKanbanDnd(params: {
   return {
     sensors,
     activeTask,
+    activeColumn,
     handleDragStart,
     handleDragEnd,
-    handleDragCancel: () => setActiveTask(null),
+    handleDragCancel: () => {
+      setActiveTask(null);
+      setActiveColumn(null);
+    },
   };
 }

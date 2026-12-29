@@ -6,6 +6,7 @@ import {
   columnBoardParamsSchema,
   columnParamsSchema,
   createColumnSchema,
+  reorderColumnsSchema,
   updateColumnSchema,
 } from './column.schema';
 
@@ -17,6 +18,12 @@ columnRouter.post(
   '/',
   validate({ params: columnBoardParamsSchema, body: createColumnSchema }),
   columnController.create
+);
+// Register /reorder BEFORE /:columnId so Express does not treat "reorder" as a columnId
+columnRouter.patch(
+  '/reorder',
+  validate({ params: columnBoardParamsSchema, body: reorderColumnsSchema }),
+  columnController.reorder
 );
 columnRouter.patch(
   '/:columnId',

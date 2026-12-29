@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSocket } from '../../../shared/api/socketClient';
-import type { BoardDetail, PresenceUser, TaskItem } from '../types/board.types';
+import type { BoardDetail, BoardLabelItem, KanbanColumn, PresenceUser, TaskItem } from '../types/board.types';
 
 export function useBoardRealtime(
   boardId: string | undefined,
@@ -66,13 +66,8 @@ export function useBoardRealtime(
       socket.emit('board:join', boardId);
     };
 
-    const handleConnectError = () => {
-      startFallbackPolling();
-    };
-
-    const handleDisconnect = () => {
-      startFallbackPolling();
-    };
+    const handleConnectError = () => startFallbackPolling();
+    const handleDisconnect = () => startFallbackPolling();
 
     if (socket.connected) {
       joinRoom();
@@ -114,7 +109,34 @@ export function useBoardRealtime(
     };
 
     const handleColumnChange = () => reloadRef.current();
+    const handleColumnReordered = (columns: KanbanColumn[]) => {
+      syncBoardRef.current((prev) => ({ ...prev, columns }));
+    };
+
+    const handleLabelCreated = (label: BoardLabelItem) => {
+      syncBoardRef.current((prev) =>
+        prev.labels.some((l) => l.id === label.id)
+          ? prev
+          : { ...prev, labels: [...prev.labels, label].sort((a, b) => a.name.localeCompare(b.name)) }
+      );
+    };
+
+    const handleLabelDeleted = (payload: { labelId: string }) => {
+      syncBoardRef.current((prev) => ({
+        ...prev,
+        labels: prev.labels.filter((l) => l.id !== payload.labelId),
+        tasks: prev.tasks.map((t) => ({
+          ...t,
+          labels: t.labels.filter((tl) => tl.label.id !== payload.labelId),
+        })),
+      }));
+    };
+
     const handleMemberChange = () => reloadRef.current();
+    const handleTasksArchived = () => {
+      reloadRef.current();
+      radarRef.current();
+    };
 
     const handleEditing = (payload: { taskId: string; user: PresenceUser; editing: boolean }) => {
       if (payload.user.id === currentUserId) return;
@@ -142,9 +164,14 @@ export function useBoardRealtime(
     socket.on('focus:stopped', handleFocusChange);
     socket.on('column:created', handleColumnChange);
     socket.on('column:updated', handleColumnChange);
+    socket.on('column:reordered', handleColumnReordered);
     socket.on('column:deleted', handleColumnChange);
+    socket.on('label:created', handleLabelCreated);
+    socket.on('label:deleted', handleLabelDeleted);
     socket.on('member:added', handleMemberChange);
+    socket.on('member:updated', handleMemberChange);
     socket.on('member:removed', handleMemberChange);
+    socket.on('board:tasks:archived', handleTasksArchived);
     socket.on('task:editing', handleEditing);
 
     return () => {
@@ -163,9 +190,14 @@ export function useBoardRealtime(
       socket.off('focus:stopped', handleFocusChange);
       socket.off('column:created', handleColumnChange);
       socket.off('column:updated', handleColumnChange);
+      socket.off('column:reordered', handleColumnReordered);
       socket.off('column:deleted', handleColumnChange);
+      socket.off('label:created', handleLabelCreated);
+      socket.off('label:deleted', handleLabelDeleted);
       socket.off('member:added', handleMemberChange);
+      socket.off('member:updated', handleMemberChange);
       socket.off('member:removed', handleMemberChange);
+      socket.off('board:tasks:archived', handleTasksArchived);
       socket.off('task:editing', handleEditing);
     };
   }, [boardId, currentUserId]);

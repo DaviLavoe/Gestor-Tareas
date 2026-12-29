@@ -20,5 +20,10 @@ export const updateColumnSchema = z.object({
   wipLimit: z.number().int().min(1).max(50).nullable().optional(),
 });
 
+export const reorderColumnsSchema = z.object({
+  columnIds: z.array(z.string().cuid()).min(1, 'Debes indicar al menos una columna'),
+});
+
 export type CreateColumnInput = z.infer<typeof createColumnSchema>;
 export type UpdateColumnInput = z.infer<typeof updateColumnSchema>;
+export type ReorderColumnsInput = z.infer<typeof reorderColumnsSchema>;

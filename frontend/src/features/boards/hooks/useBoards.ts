@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiClientError } from '../../../shared/types/api.types';
 import { toast } from '../../../shared/hooks/toast.store';
 import { boardService } from '../services/board.service';
-import type { BoardDetail, BoardSummary, TaskItem } from '../types/board.types';
+import type { BoardDetail, BoardSummary, BoardTemplate, KanbanColumn, TaskItem } from '../types/board.types';
 
 export function useBoards() {
   const [boards, setBoards] = useState<BoardSummary[]>([]);
@@ -54,7 +54,11 @@ export function useBoards() {
     }
   }, [activeBoardId, loadBoardDetail]);
 
-  const createBoard = async (payload: { title: string; description?: string | null }) => {
+  const createBoard = async (payload: {
+    title: string;
+    description?: string | null;
+    template?: BoardTemplate;
+  }) => {
     try {
       const created = await boardService.create(payload);
       await loadBoards();
@@ -97,6 +101,24 @@ export function useBoards() {
     }
   };
 
+  const updateMemberRole = async (memberUserId: string, role: 'EDITOR' | 'VIEWER') => {
+    if (!activeBoardId) return;
+    try {
+      const updated = await boardService.updateMemberRole(activeBoardId, memberUserId, role);
+      setActiveBoard((prev) =>
+        prev
+          ? {
+              ...prev,
+              members: prev.members.map((m) => (m.userId === memberUserId ? updated : m)),
+            }
+          : prev
+      );
+      toast.success('Rol actualizado');
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'No se pudo cambiar el rol');
+    }
+  };
+
   const removeMember = async (memberUserId: string) => {
     if (!activeBoardId) return;
     try {
@@ -108,6 +130,45 @@ export function useBoards() {
       void loadBoards();
     } catch (err) {
       toast.error(err instanceof ApiClientError ? err.message : 'No se pudo remover al miembro');
+    }
+  };
+
+  const createLabel = async (name: string, color: string) => {
+    if (!activeBoardId) return null;
+    try {
+      const label = await boardService.createLabel(activeBoardId, { name, color });
+      setActiveBoard((prev) =>
+        prev && !prev.labels.some((l) => l.id === label.id)
+          ? { ...prev, labels: [...prev.labels, label].sort((a, b) => a.name.localeCompare(b.name)) }
+          : prev
+      );
+      toast.success('Etiqueta creada');
+      return label;
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'No se pudo crear la etiqueta');
+      return null;
+    }
+  };
+
+  const deleteLabel = async (labelId: string) => {
+    if (!activeBoardId) return;
+    try {
+      await boardService.deleteLabel(activeBoardId, labelId);
+      setActiveBoard((prev) =>
+        prev
+          ? {
+              ...prev,
+              labels: prev.labels.filter((l) => l.id !== labelId),
+              tasks: prev.tasks.map((t) => ({
+                ...t,
+                labels: t.labels.filter((tl) => tl.label.id !== labelId),
+              })),
+            }
+          : prev
+      );
+      toast.success('Etiqueta eliminada');
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'No se pudo eliminar la etiqueta');
     }
   };
 
@@ -126,7 +187,31 @@ export function useBoards() {
     }
   };
 
-  const updateColumn = async (columnId: string, payload: { title?: string; wipLimit?: number | null }) => {
+  const reorderColumns = async (columnIds: string[]) => {
+    if (!activeBoardId || !activeBoard) return;
+    const prevColumns = activeBoard.columns;
+    const byId = new Map(prevColumns.map((c) => [c.id, c]));
+    const optimistic: KanbanColumn[] = columnIds
+      .map((id, position) => {
+        const col = byId.get(id);
+        return col ? { ...col, position } : null;
+      })
+      .filter((c): c is KanbanColumn => c !== null);
+
+    setActiveBoard((prev) => (prev ? { ...prev, columns: optimistic } : prev));
+    try {
+      const saved = await boardService.reorderColumns(activeBoardId, columnIds);
+      setActiveBoard((prev) => (prev ? { ...prev, columns: saved } : prev));
+    } catch (err) {
+      setActiveBoard((prev) => (prev ? { ...prev, columns: prevColumns } : prev));
+      toast.error(err instanceof ApiClientError ? err.message : 'No se pudieron reordenar las columnas');
+    }
+  };
+
+  const updateColumn = async (
+    columnId: string,
+    payload: { title?: string; wipLimit?: number | null }
+  ) => {
     if (!activeBoardId) return;
     try {
       const updated = await boardService.updateColumn(activeBoardId, columnId, payload);
@@ -184,8 +269,12 @@ export function useBoards() {
     createBoard,
     deleteBoard,
     inviteMember,
+    updateMemberRole,
     removeMember,
+    createLabel,
+    deleteLabel,
     createColumn,
+    reorderColumns,
     updateColumn,
     deleteColumn,
     updateTasks,

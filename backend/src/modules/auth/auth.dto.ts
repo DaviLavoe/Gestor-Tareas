@@ -3,6 +3,7 @@ export const SAFE_USER_SELECT = {
   name: true,
   email: true,
   avatarColor: true,
+  avatarUrl: true,
   createdAt: true,
 } as const;
 
@@ -11,6 +12,7 @@ export interface PublicUserDTO {
   name: string;
   email: string;
   avatarColor: string;
+  avatarUrl: string | null;
   createdAt: Date;
 }
 
@@ -24,6 +26,7 @@ export function toPublicUser(user: {
   name: string;
   email: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   createdAt: Date;
 }): PublicUserDTO {
   return {
@@ -31,6 +34,7 @@ export function toPublicUser(user: {
     name: user.name,
     email: user.email,
     avatarColor: user.avatarColor,
+    avatarUrl: user.avatarUrl ?? null,
     createdAt: user.createdAt,
   };
 }

@@ -12,6 +12,7 @@ interface InviteMemberModalProps {
   onClose: () => void;
   board: BoardDetail;
   onInvite: (email: string, role: 'EDITOR' | 'VIEWER') => Promise<boolean>;
+  onUpdateRole: (userId: string, role: 'EDITOR' | 'VIEWER') => Promise<void>;
   onRemove: (userId: string) => Promise<void>;
 }
 
@@ -20,6 +21,7 @@ export function InviteMemberModal({
   onClose,
   board,
   onInvite,
+  onUpdateRole,
   onRemove,
 }: InviteMemberModalProps) {
   const [email, setEmail] = useState('');
@@ -49,7 +51,10 @@ export function InviteMemberModal({
     >
       <div className="space-y-5">
         {isOwner ? (
-          <form onSubmit={handleSubmit} className="space-y-3 p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E6E4DF]">
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-3 p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E6E4DF]"
+          >
             <Input
               id="invite-email"
               type="email"
@@ -59,7 +64,7 @@ export function InviteMemberModal({
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <select
                 aria-label="Rol del colaborador"
                 value={role}
@@ -83,18 +88,54 @@ export function InviteMemberModal({
           </p>
           <div className="divide-y divide-[#F1F0EC] border border-[#E6E4DF] rounded-xl overflow-hidden">
             {board.members.map((member) => (
-              <div key={member.id} className="flex items-center justify-between gap-3 px-3 py-2.5 bg-white">
+              <div
+                key={member.id}
+                className="flex items-center justify-between gap-3 px-3 py-2.5 bg-white"
+              >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Avatar name={member.user.name} color={member.user.avatarColor} size="md" />
+                  <Avatar
+                    name={member.user.name}
+                    color={member.user.avatarColor}
+                    avatarUrl={member.user.avatarUrl}
+                    size="md"
+                  />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#161614] truncate">{member.user.name}</p>
+                    <p className="text-xs font-semibold text-[#161614] truncate">
+                      {member.user.name}
+                    </p>
                     <p className="text-[11px] text-[#7D7B75] truncate">{member.user.email}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Badge tone={member.role === 'OWNER' ? 'accent' : member.role === 'EDITOR' ? 'info' : 'neutral'}>
-                    {member.role === 'OWNER' ? 'Propietario' : member.role === 'EDITOR' ? 'Editor' : 'Lector'}
-                  </Badge>
+                  {isOwner && member.role !== 'OWNER' ? (
+                    <select
+                      aria-label={`Rol de ${member.user.name}`}
+                      value={member.role}
+                      onChange={(e) =>
+                        void onUpdateRole(member.userId, e.target.value as 'EDITOR' | 'VIEWER')
+                      }
+                      className="h-7 px-2 rounded-lg border border-[#E6E4DF] bg-[#F7F6F3] text-[11px] font-medium text-[#161614] cursor-pointer"
+                    >
+                      <option value="EDITOR">Editor</option>
+                      <option value="VIEWER">Lector</option>
+                    </select>
+                  ) : (
+                    <Badge
+                      tone={
+                        member.role === 'OWNER'
+                          ? 'accent'
+                          : member.role === 'EDITOR'
+                            ? 'info'
+                            : 'neutral'
+                      }
+                    >
+                      {member.role === 'OWNER'
+                        ? 'Propietario'
+                        : member.role === 'EDITOR'
+                          ? 'Editor'
+                          : 'Lector'}
+                    </Badge>
+                  )}
                   {isOwner && member.role !== 'OWNER' ? (
                     <button
                       type="button"

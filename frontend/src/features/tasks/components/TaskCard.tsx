@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Calendar, Link2, Radio, Timer } from 'lucide-react';
+import { Archive, Calendar, CheckSquare, Link2, MessageSquare, Radio, Timer } from 'lucide-react';
 import { Avatar } from '../../../shared/components/Avatar';
 import { Badge } from '../../../shared/components/Badge';
 import { cn } from '../../../shared/utils/cn';
@@ -39,7 +39,9 @@ export function TaskCard({
   const priority = PRIORITY_META[task.priority];
   const due = formatDueDate(task.dueDate);
   const activeFocus = task.focusSessions[0];
-  const isBlocked = task.blockedBy.length > 0 && !isDoneColumn;
+  const isBlocked = task.blockedBy.length > 0 && !isDoneColumn && !task.isArchived;
+  const subtaskTotal = task.subtasks.length;
+  const subtaskDone = task.subtasks.filter((s) => s.completed).length;
 
   return (
     <div
@@ -55,14 +57,23 @@ export function TaskCard({
         '[@media(hover:hover)]:hover:border-[#D3D0C7] [@media(hover:hover)]:hover:shadow-[0_6px_16px_rgba(22,22,20,0.06)] active:scale-[0.99]',
         isDragging && 'opacity-35',
         overlay && 'shadow-2xl rotate-[1.5deg] border-[#0F766E]/45 cursor-grabbing',
+        task.isArchived && 'opacity-70 border-dashed',
         activeFocus ? 'border-[#0F766E]/50 focus-card-pulse' : 'border-[#E6E4DF]'
       )}
     >
       <div className="flex items-center justify-between gap-2 mb-2">
-        <Badge tone={priority.tone}>
-          <span className={cn('h-1.5 w-1.5 rounded-full', priority.dot)} />
-          {priority.label}
-        </Badge>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Badge tone={priority.tone}>
+            <span className={cn('h-1.5 w-1.5 rounded-full', priority.dot)} />
+            {priority.label}
+          </Badge>
+          {task.isArchived ? (
+            <Badge tone="neutral">
+              <Archive className="h-2.5 w-2.5" />
+              Archivada
+            </Badge>
+          ) : null}
+        </div>
         <div className="flex items-center gap-1">
           {activeFocus ? (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0F766E]/10 text-[#0F766E] text-[10px] font-semibold">
@@ -81,6 +92,24 @@ export function TaskCard({
           ) : null}
         </div>
       </div>
+
+      {task.labels.length > 0 ? (
+        <div className="flex items-center gap-1 flex-wrap mb-2">
+          {task.labels.map(({ label }) => (
+            <span
+              key={label.id}
+              style={{
+                backgroundColor: `${label.color}18`,
+                color: label.color,
+                borderColor: `${label.color}35`,
+              }}
+              className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold border leading-none"
+            >
+              {label.name}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       <h4 className="text-[13.5px] font-semibold text-[#161614] leading-snug line-clamp-2">
         {task.title}
@@ -117,7 +146,32 @@ export function TaskCard({
             </span>
           ) : null}
 
-          <TaskAgingBadge columnEnteredAt={task.columnEnteredAt} isDoneColumn={isDoneColumn} />
+          {!task.isArchived ? (
+            <TaskAgingBadge columnEnteredAt={task.columnEnteredAt} isDoneColumn={isDoneColumn} />
+          ) : null}
+
+          {subtaskTotal > 0 ? (
+            <span
+              title="Progreso de subtareas"
+              className={cn(
+                'inline-flex items-center gap-0.5 text-[10px] font-semibold tabular-nums',
+                subtaskDone === subtaskTotal ? 'text-[#0F766E]' : 'text-[#64635E]'
+              )}
+            >
+              <CheckSquare className="h-2.5 w-2.5" />
+              {subtaskDone}/{subtaskTotal}
+            </span>
+          ) : null}
+
+          {task._count.comments > 0 ? (
+            <span
+              title="Comentarios"
+              className="inline-flex items-center gap-0.5 text-[10px] text-[#64635E] font-medium tabular-nums"
+            >
+              <MessageSquare className="h-2.5 w-2.5" />
+              {task._count.comments}
+            </span>
+          ) : null}
 
           {task.totalFocusSeconds > 0 ? (
             <span
@@ -135,6 +189,7 @@ export function TaskCard({
             <Avatar
               name={activeFocus.user.name}
               color={activeFocus.user.avatarColor}
+              avatarUrl={activeFocus.user.avatarUrl}
               size="xs"
               title={`${activeFocus.user.name} en enfoque`}
               className="ring-[#0F766E]"
@@ -144,6 +199,7 @@ export function TaskCard({
             <Avatar
               name={task.assignee.name}
               color={task.assignee.avatarColor}
+              avatarUrl={task.assignee.avatarUrl}
               size="xs"
               title={`Asignada a ${task.assignee.name}`}
             />

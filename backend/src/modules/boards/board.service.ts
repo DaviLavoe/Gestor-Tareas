@@ -2,9 +2,16 @@ import type { BoardRole } from '@prisma/client';
 import { Errors } from '../../utils/AppError';
 import { authRepository } from '../auth/auth.repository';
 import { emitBoardEvent } from '../../realtime/board.events';
+import { notificationService } from '../notifications/notification.service';
 import { boardRepository } from './board.repository';
 import type { BoardSummaryDTO } from './board.dto';
-import type { CreateBoardInput, InviteMemberInput, UpdateBoardInput } from './board.schema';
+import type {
+  CreateBoardInput,
+  CreateBoardLabelInput,
+  InviteMemberInput,
+  UpdateBoardInput,
+  UpdateMemberRoleInput,
+} from './board.schema';
 
 export async function assertBoardAccess(boardId: string, userId: string): Promise<BoardRole> {
   const role = await boardRepository.getUserRole(boardId, userId);
@@ -55,6 +62,7 @@ export const boardService = {
       title: input.title,
       description: input.description,
       ownerId: userId,
+      template: input.template,
     });
     return { ...board, myRole: 'OWNER' as BoardRole };
   },
@@ -102,7 +110,10 @@ export const boardService = {
     if (existing) {
       throw Errors.conflict('Este usuario ya es miembro del tablero');
     }
-    const member = await boardRepository.addMember(boardId, invitee.id, input.role);
+    const [member, board] = await Promise.all([
+      boardRepository.addMember(boardId, invitee.id, input.role),
+      boardRepository.findBasicById(boardId),
+    ]);
     const dto = {
       id: member.id,
       userId: member.userId,
@@ -111,6 +122,51 @@ export const boardService = {
       user: member.user,
     };
     emitBoardEvent(boardId, 'member:added', dto);
+    await notificationService.notify({
+      recipientId: invitee.id,
+      actorId: ownerId,
+      boardId,
+      type: 'BOARD_INVITE',
+      title: 'Invitación a tablero',
+      message: `Te agregaron al tablero "${board?.title ?? 'Tablero'}" como ${input.role === 'EDITOR' ? 'Editor' : 'Lector'}.`,
+    });
+    return dto;
+  },
+
+  async updateMemberRole(
+    boardId: string,
+    ownerId: string,
+    memberUserId: string,
+    input: UpdateMemberRoleInput
+  ) {
+    await assertBoardOwner(boardId, ownerId);
+    if (memberUserId === ownerId) {
+      throw Errors.badRequest('No puedes cambiar el rol del propietario del tablero');
+    }
+    const existing = await boardRepository.findMember(boardId, memberUserId);
+    if (!existing) {
+      throw Errors.notFound('Este usuario no es miembro del tablero');
+    }
+    const [member, board] = await Promise.all([
+      boardRepository.updateMemberRole(boardId, memberUserId, input.role),
+      boardRepository.findBasicById(boardId),
+    ]);
+    const dto = {
+      id: member.id,
+      userId: member.userId,
+      role: member.role,
+      joinedAt: member.createdAt,
+      user: member.user,
+    };
+    emitBoardEvent(boardId, 'member:updated', dto);
+    await notificationService.notify({
+      recipientId: memberUserId,
+      actorId: ownerId,
+      boardId,
+      type: 'ROLE_CHANGED',
+      title: 'Rol actualizado',
+      message: `Tu rol en "${board?.title ?? 'Tablero'}" cambió a ${input.role === 'EDITOR' ? 'Editor' : 'Lector'}.`,
+    });
     return dto;
   },
 
@@ -122,5 +178,27 @@ export const boardService = {
     await boardRepository.removeMember(boardId, memberUserId);
     emitBoardEvent(boardId, 'member:removed', { userId: memberUserId });
     return { removed: true, userId: memberUserId };
+  },
+
+  async createLabel(boardId: string, userId: string, input: CreateBoardLabelInput) {
+    await assertBoardEditor(boardId, userId);
+    const duplicate = await boardRepository.findLabelByName(boardId, input.name);
+    if (duplicate) {
+      throw Errors.conflict('Ya existe una etiqueta con ese nombre en este tablero');
+    }
+    const label = await boardRepository.createLabel(boardId, input);
+    emitBoardEvent(boardId, 'label:created', label);
+    return label;
+  },
+
+  async deleteLabel(boardId: string, labelId: string, userId: string) {
+    await assertBoardEditor(boardId, userId);
+    const existing = await boardRepository.findLabelByIdInBoard(labelId, boardId);
+    if (!existing) {
+      throw Errors.notFound('Etiqueta no encontrada en este tablero');
+    }
+    await boardRepository.deleteLabel(labelId);
+    emitBoardEvent(boardId, 'label:deleted', { labelId });
+    return { deleted: true, labelId };
   },
 };

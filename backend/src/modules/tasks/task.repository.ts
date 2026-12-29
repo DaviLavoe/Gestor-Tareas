@@ -1,10 +1,13 @@
 import type { Prisma, TaskPriority } from '@prisma/client';
 import { prisma } from '../../config/prisma';
+import { SAFE_USER_SELECT } from '../auth/auth.dto';
 import { TASK_DETAIL_SELECT } from './task.dto';
 
 export interface TaskFilterParams {
   priority?: TaskPriority;
   assigneeId?: string;
+  labelId?: string;
+  includeArchived?: boolean;
   dueFrom?: Date;
   dueTo?: Date;
   overdue?: boolean;
@@ -15,8 +18,10 @@ export const taskRepository = {
   findManyByBoard(boardId: string, filters: TaskFilterParams) {
     const where: Prisma.TaskWhereInput = { boardId };
 
+    if (!filters.includeArchived) where.isArchived = false;
     if (filters.priority) where.priority = filters.priority;
     if (filters.assigneeId) where.assigneeId = filters.assigneeId;
+    if (filters.labelId) where.labels = { some: { labelId: filters.labelId } };
     if (filters.search) {
       where.OR = [
         { title: { contains: filters.search, mode: 'insensitive' } },
@@ -47,7 +52,7 @@ export const taskRepository = {
   },
 
   countInColumn(columnId: string) {
-    return prisma.task.count({ where: { columnId } });
+    return prisma.task.count({ where: { columnId, isArchived: false } });
   },
 
   create(data: {
@@ -88,6 +93,20 @@ export const taskRepository = {
       where: { id: taskId },
       data,
       select: TASK_DETAIL_SELECT,
+    });
+  },
+
+  archiveTasksInColumns(boardId: string, columnIds: string[]) {
+    return prisma.task.updateMany({
+      where: {
+        boardId,
+        columnId: { in: columnIds },
+        isArchived: false,
+      },
+      data: {
+        isArchived: true,
+        archivedAt: new Date(),
+      },
     });
   },
 
@@ -162,10 +181,30 @@ export const taskRepository = {
     });
   },
 
+  recordTransition(data: {
+    taskId: string;
+    fromColumnId: string | null;
+    toColumnId: string;
+    movedById: string;
+  }) {
+    return prisma.taskTransition.create({ data });
+  },
+
   findDependenciesForBoard(boardId: string) {
     return prisma.taskDependency.findMany({
       where: { task: { boardId } },
       select: { taskId: true, blockerTaskId: true },
+    });
+  },
+
+  findTasksBlockedBy(blockerTaskId: string) {
+    return prisma.taskDependency.findMany({
+      where: { blockerTaskId },
+      select: {
+        task: {
+          select: { id: true, title: true, assigneeId: true, isArchived: true },
+        },
+      },
     });
   },
 
@@ -179,5 +218,93 @@ export const taskRepository = {
     return prisma.taskDependency.delete({
       where: { taskId_blockerTaskId: { taskId, blockerTaskId } },
     });
+  },
+
+  countSubtasks(taskId: string) {
+    return prisma.subtask.count({ where: { taskId } });
+  },
+
+  findSubtaskInTask(subtaskId: string, taskId: string) {
+    return prisma.subtask.findFirst({ where: { id: subtaskId, taskId } });
+  },
+
+  createSubtask(data: { taskId: string; title: string; position: number }) {
+    return prisma.subtask.create({ data });
+  },
+
+  updateSubtask(subtaskId: string, data: { title?: string; completed?: boolean }) {
+    return prisma.subtask.update({ where: { id: subtaskId }, data });
+  },
+
+  deleteSubtask(subtaskId: string) {
+    return prisma.subtask.delete({ where: { id: subtaskId } });
+  },
+
+  addTaskLabel(taskId: string, labelId: string) {
+    return prisma.taskLabel.upsert({
+      where: { taskId_labelId: { taskId, labelId } },
+      create: { taskId, labelId },
+      update: {},
+    });
+  },
+
+  removeTaskLabel(taskId: string, labelId: string) {
+    return prisma.taskLabel.deleteMany({
+      where: { taskId, labelId },
+    });
+  },
+
+  findActivity(taskId: string) {
+    return Promise.all([
+      prisma.taskComment.findMany({
+        where: { taskId },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          taskId: true,
+          authorId: true,
+          content: true,
+          createdAt: true,
+          updatedAt: true,
+          author: { select: SAFE_USER_SELECT },
+        },
+      }),
+      prisma.taskTransition.findMany({
+        where: { taskId },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          createdAt: true,
+          fromColumn: { select: { id: true, title: true } },
+          toColumn: { select: { id: true, title: true } },
+          movedBy: { select: SAFE_USER_SELECT },
+        },
+      }),
+    ]);
+  },
+
+  findCommentInTask(commentId: string, taskId: string) {
+    return prisma.taskComment.findFirst({
+      where: { id: commentId, taskId },
+    });
+  },
+
+  createComment(data: { taskId: string; authorId: string; content: string }) {
+    return prisma.taskComment.create({
+      data,
+      select: {
+        id: true,
+        taskId: true,
+        authorId: true,
+        content: true,
+        createdAt: true,
+        updatedAt: true,
+        author: { select: SAFE_USER_SELECT },
+      },
+    });
+  },
+
+  deleteComment(commentId: string) {
+    return prisma.taskComment.delete({ where: { id: commentId } });
   },
 };

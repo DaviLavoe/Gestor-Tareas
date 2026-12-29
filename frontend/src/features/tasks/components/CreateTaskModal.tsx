@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../shared/components/Button';
 import { Input, Textarea } from '../../../shared/components/Input';
 import { Modal } from '../../../shared/components/Modal';
@@ -10,6 +10,7 @@ interface CreateTaskModalProps {
   onClose: () => void;
   columns: KanbanColumn[];
   defaultColumnId: string;
+  defaultDueDate?: string;
   members: BoardMember[];
   onSubmit: (payload: CreateTaskPayload) => Promise<unknown>;
 }
@@ -19,6 +20,7 @@ export function CreateTaskModal({
   onClose,
   columns,
   defaultColumnId,
+  defaultDueDate = '',
   members,
   onSubmit,
 }: CreateTaskModalProps) {
@@ -26,9 +28,16 @@ export function CreateTaskModal({
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [columnId, setColumnId] = useState(defaultColumnId);
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState(defaultDueDate);
   const [assigneeId, setAssigneeId] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setColumnId(defaultColumnId);
+      setDueDate(defaultDueDate);
+    }
+  }, [open, defaultColumnId, defaultDueDate]);
 
   const activeColumnId = columns.some((c) => c.id === columnId) ? columnId : defaultColumnId;
 

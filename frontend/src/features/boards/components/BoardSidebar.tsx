@@ -136,7 +136,7 @@ export function BoardSidebar({
 
       <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E6E4DF] bg-white/60 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Avatar name={user.name} color={user.avatarColor} size="md" />
+          <Avatar name={user.name} color={user.avatarColor} avatarUrl={user.avatarUrl} size="md" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#161614] truncate">{user.name}</p>
             <p className="text-[11px] text-[#7D7B75] truncate">{user.email}</p>

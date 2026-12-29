@@ -6,7 +6,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc --noEmit && tsc",
     "start": "node dist/server.js",
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && ( [ -z \"$VERCEL\" ] || [ -z \"$DATABASE_URL\" ] || prisma db push --skip-generate || true )",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push"
   },
@@ -16,6 +16,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "google-auth-library": "^11.4.1",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "kinetik-kanban": "file:..",

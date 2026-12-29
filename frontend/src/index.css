@@ -22,6 +22,20 @@
   color-scheme: light;
 }
 
+html.dark {
+  color-scheme: dark;
+  --color-canvas: #121210;
+  --color-surface: #1B1B18;
+  --color-surface-subtle: #242420;
+  --color-sidebar: #161614;
+  --color-border: #2E2E29;
+  --color-border-strong: #3E3E37;
+  --color-ink: #F3F2EE;
+  --color-muted: #A3A19A;
+  --color-accent: #14B8A6;
+  --color-accent-hover: #0D9488;
+}
+
 html,
 body {
   font-family: var(--font-sans);
@@ -30,6 +44,125 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+/* Warm Obsidian Dark Mode overrides for editorial surfaces */
+html.dark body {
+  background-color: #121210 !important;
+  color: #F3F2EE !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/80,
+html.dark .bg-white\/65,
+html.dark .bg-white\/60 {
+  background-color: #1B1B18 !important;
+}
+
+html.dark .bg-white\/35 {
+  background-color: rgba(27, 27, 24, 0.45) !important;
+}
+
+html.dark .bg-\[\#F7F6F3\] {
+  background-color: #121210 !important;
+}
+
+html.dark .bg-\[\#FAF9F6\] {
+  background-color: #161614 !important;
+}
+
+html.dark .bg-\[\#F0EFEA\],
+html.dark .bg-\[\#F0EFEA\]\/90,
+html.dark .bg-\[\#F0EFEA\]\/80,
+html.dark .bg-\[\#F1F0EC\] {
+  background-color: #242420 !important;
+}
+
+html.dark .bg-\[\#EAE8E2\] {
+  background-color: #2E2E29 !important;
+}
+
+html.dark .hover\:bg-\[\#F0EFEA\]:hover,
+html.dark .hover\:bg-\[\#F1F0EC\]:hover,
+html.dark .hover\:bg-\[\#EAE8E2\]:hover,
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/65:hover,
+html.dark .focus\:bg-white:focus {
+  background-color: #2E2E29 !important;
+}
+
+html.dark .text-\[\#161614\] {
+  color: #F3F2EE !important;
+}
+
+html.dark .text-\[\#52514C\] {
+  color: #D2D0C8 !important;
+}
+
+html.dark .text-\[\#64635E\],
+html.dark .text-\[\#7D7B75\],
+html.dark .text-\[\#8A8880\],
+html.dark .text-\[\#9A9891\] {
+  color: #A3A19A !important;
+}
+
+html.dark .text-\[\#0F766E\] {
+  color: #2DD4BF !important;
+}
+
+html.dark .text-\[\#B91C1C\] {
+  color: #F87171 !important;
+}
+
+html.dark .text-\[\#B45309\] {
+  color: #FBBF24 !important;
+}
+
+html.dark .border-\[\#E6E4DF\],
+html.dark .border-\[\#F0EFEA\],
+html.dark .border-\[\#F1F0EC\] {
+  border-color: #2E2E29 !important;
+}
+
+html.dark .border-\[\#D3D0C7\],
+html.dark .border-\[\#D5D2CA\] {
+  border-color: #3E3E37 !important;
+}
+
+html.dark .divide-\[\#F1F0EC\] > :not(:first-child),
+html.dark .divide-\[\#E6E4DF\] > :not(:first-child) {
+  border-color: #2E2E29 !important;
+}
+
+html.dark .ring-white {
+  --tw-ring-color: #1B1B18 !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #161614;
+  color: #F3F2EE;
+  border-color: #2E2E29;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #7A7871;
+}
+
+html.dark option {
+  background-color: #1B1B18;
+  color: #F3F2EE;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #3E3E37;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #55544B;
 }
 
 /* Remove gray flash on mobile taps and eliminate 300ms delay */

@@ -1,9 +1,11 @@
+import { OAuth2Client } from 'google-auth-library';
+import { env } from '../../config/env';
 import { Errors } from '../../utils/AppError';
 import { signAccessToken } from '../../utils/jwt';
 import { comparePassword, hashPassword } from '../../utils/password';
 import { authRepository } from './auth.repository';
 import { toPublicUser, type AuthResponseDTO, type PublicUserDTO } from './auth.dto';
-import type { LoginInput, RegisterInput } from './auth.schema';
+import type { GoogleLoginInput, LoginInput, RegisterInput } from './auth.schema';
 
 const AVATAR_PALETTE = [
   '#0F766E',
@@ -24,6 +26,14 @@ function pickAvatarColor(seed: string): string {
 }
 
 export const authService = {
+  getProviders() {
+    const clientId = env.GOOGLE_CLIENT_ID || null;
+    return {
+      googleEnabled: Boolean(clientId),
+      googleClientId: clientId,
+    };
+  },
+
   async register(input: RegisterInput): Promise<AuthResponseDTO> {
     const existing = await authRepository.findByEmailSafe(input.email);
     if (existing) {
@@ -48,6 +58,12 @@ export const authService = {
       throw Errors.unauthorized('Credenciales incorrectas');
     }
 
+    if (!found.passwordHash) {
+      throw Errors.unauthorized(
+        'Esta cuenta usa inicio de sesión con Google. Haz clic en "Continuar con Google".'
+      );
+    }
+
     const valid = await comparePassword(input.password, found.passwordHash);
     if (!valid) {
       throw Errors.unauthorized('Credenciales incorrectas');
@@ -56,6 +72,64 @@ export const authService = {
     const user = toPublicUser(found);
     const token = signAccessToken({ sub: user.id, email: user.email, name: user.name });
     return { token, user };
+  },
+
+  async loginWithGoogle(input: GoogleLoginInput): Promise<AuthResponseDTO> {
+    if (!env.GOOGLE_CLIENT_ID) {
+      throw Errors.badRequest(
+        'Google Sign-In aún no tiene GOOGLE_CLIENT_ID configurado en el servidor'
+      );
+    }
+
+    const client = new OAuth2Client(env.GOOGLE_CLIENT_ID);
+    let payload;
+    try {
+      const ticket = await client.verifyIdToken({
+        idToken: input.credential,
+        audience: env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      throw Errors.unauthorized('No se pudo verificar la credencial de Google');
+    }
+
+    if (!payload?.sub || !payload.email || !payload.email_verified) {
+      throw Errors.unauthorized('La cuenta de Google no tiene un correo verificado válido');
+    }
+
+    const email = payload.email.trim().toLowerCase();
+    const existing = await authRepository.findByGoogleIdOrEmail(payload.sub, email);
+
+    let user;
+    if (existing) {
+      const needsLink = !existing.googleId;
+      const needsAvatar = Boolean(payload.picture && !existing.avatarUrl);
+      if (needsLink || needsAvatar) {
+        user = await authRepository.linkGoogleAccount(existing.id, {
+          googleId: existing.googleId ?? payload.sub,
+          ...(payload.picture ? { avatarUrl: existing.avatarUrl ?? payload.picture } : {}),
+        });
+      } else {
+        user = existing;
+      }
+    } else {
+      user = await authRepository.createUser({
+        name: payload.name?.trim() || email.split('@')[0],
+        email,
+        passwordHash: null,
+        googleId: payload.sub,
+        avatarUrl: payload.picture ?? null,
+        avatarColor: pickAvatarColor(email),
+      });
+    }
+
+    const publicUser = toPublicUser(user);
+    const token = signAccessToken({
+      sub: publicUser.id,
+      email: publicUser.email,
+      name: publicUser.name,
+    });
+    return { token, user: publicUser };
   },
 
   async getProfile(userId: string): Promise<PublicUserDTO> {

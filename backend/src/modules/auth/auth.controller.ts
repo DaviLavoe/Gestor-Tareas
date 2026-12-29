@@ -4,6 +4,10 @@ import { sendSuccess } from '../../utils/apiResponse';
 import { authService } from './auth.service';
 
 export const authController = {
+  providers(_req: Request, res: Response) {
+    sendSuccess(res, authService.getProviders());
+  },
+
   async register(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await authService.register(req.body);
@@ -16,6 +20,15 @@ export const authController = {
   async login(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await authService.login(req.body);
+      sendSuccess(res, result);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async googleLogin(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await authService.loginWithGoogle(req.body);
       sendSuccess(res, result);
     } catch (error) {
       next(error);

@@ -63,4 +63,23 @@ export interface BoardRadarData {
     toColumn: { id: string; title: string };
     movedBy: PublicUser;
   }>;
+  analytics: {
+    totalActiveTasks: number;
+    completedTasks: number;
+    archivedTasks: number;
+    completionRate: number;
+    avgHoursInStage: number;
+    tasksByColumn: Array<{
+      columnId: string;
+      title: string;
+      count: number;
+      wipLimit: number | null;
+    }>;
+    tasksByPriority: Record<TaskPriority, number>;
+    focusLeaderboard: Array<{
+      user: PublicUser;
+      totalSeconds: number;
+      sessionsCount: number;
+    }>;
+  };
 }

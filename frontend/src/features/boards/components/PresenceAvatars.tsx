@@ -15,7 +15,13 @@ export function PresenceAvatars({ users }: PresenceAvatarsProps) {
       <div className="flex items-center -space-x-2">
         {visible.map((u) => (
           <div key={u.id} className="relative">
-            <Avatar name={u.name} color={u.avatarColor} size="md" title={`${u.name} (en línea)`} />
+            <Avatar
+              name={u.name}
+              color={u.avatarColor}
+              avatarUrl={u.avatarUrl}
+              size="md"
+              title={`${u.name} (en línea)`}
+            />
             <span className="h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white absolute bottom-0 right-0" />
           </div>
         ))}

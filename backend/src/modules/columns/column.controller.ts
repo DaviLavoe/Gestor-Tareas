@@ -15,6 +15,20 @@ export const columnController = {
     }
   },
 
+  async reorder(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = requireAuthUser(req);
+      const columns = await columnService.reorderColumns(
+        getParam(req, 'boardId'),
+        user.id,
+        req.body.columnIds
+      );
+      sendSuccess(res, columns);
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const user = requireAuthUser(req);

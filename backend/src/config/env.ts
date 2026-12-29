@@ -33,6 +33,11 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || '949987505281-gsmc7icv7r71b5599m09cof9gg6q3731.apps.googleusercontent.com'),
 });
 
 const parsed = envSchema.safeParse(process.env);

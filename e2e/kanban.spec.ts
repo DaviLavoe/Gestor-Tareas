@@ -218,4 +218,224 @@ test.describe('Kinetik Kanban E2E — Full-Stack, Security & Realtime', () => {
     await contextA.close();
     await contextB.close();
   });
+
+  test('new features: Google button, templates, subtasks, labels, comments, views, column reorder, archive, analytics, CSV, dark mode, palette & notifications', async ({
+    browser,
+    request,
+  }) => {
+    const s2 = Date.now() + 1;
+    const owner = {
+      name: 'Clara Líder',
+      email: `clara.${s2}@kinetik-e2e.test`,
+      password: 'PasswordSegura789!',
+    };
+    const member = {
+      name: 'Diego Dev',
+      email: `diego.${s2}@kinetik-e2e.test`,
+      password: 'PasswordSegura987!',
+    };
+
+    const ctxA = await browser.newContext({ acceptDownloads: true });
+    const pageA = await ctxA.newPage();
+    const errorsA: string[] = [];
+    let leakedSecret = false;
+
+    pageA.on('pageerror', (err) => errorsA.push(err.message));
+    pageA.on('response', async (res) => {
+      if (res.url().includes('/api/')) {
+        const text = await res.text().catch(() => '');
+        if (text.includes('passwordHash') || text.includes('googleId')) {
+          leakedSecret = true;
+        }
+      }
+    });
+
+    // 1. Google providers endpoint + invalid token validation + Google Sign-In section on /auth
+    const provRes = await request.get(`${API}/auth/providers`);
+    expect(provRes.status()).toBe(200);
+    const provJson = await provRes.json();
+    expect(provJson.success).toBe(true);
+    expect(provJson.data.googleEnabled).toBe(true);
+    expect(provJson.data.googleClientId).toBe(
+      '949987505281-gsmc7icv7r71b5599m09cof9gg6q3731.apps.googleusercontent.com'
+    );
+
+    const invalidGoogleRes = await request.post(`${API}/auth/google`, {
+      data: { credential: 'invalid.jwt.token.for.e2e' },
+    });
+    expect(invalidGoogleRes.status()).toBe(401);
+
+    await pageA.goto('/auth');
+    await expect(pageA.getByTestId('google-signin-section')).toBeVisible();
+
+    // Register Owner via UI
+    await pageA.getByRole('button', { name: 'Registrarse' }).click();
+    await pageA.locator('#register-name').fill(owner.name);
+    await pageA.locator('#register-email').fill(owner.email);
+    await pageA.locator('#register-password').fill(owner.password);
+    await pageA.getByRole('button', { name: 'Crear cuenta gratis' }).click();
+    await expect(pageA.getByRole('heading', { name: 'Crea tu primer tablero Kanban' })).toBeVisible();
+
+    // Register Member via API for notifications test
+    const regMemberRes = await request.post(`${API}/auth/register`, { data: member });
+    expect(regMemberRes.status()).toBe(201);
+    const memberToken = (await regMemberRes.json()).data.token as string;
+
+    // 2. Create Board using Sprint Scrum template
+    const boardTitle = `Scrum E2E ${s2}`;
+    await pageA.getByRole('button', { name: 'Crear tablero' }).first().click();
+    await pageA.locator('#board-title').fill(boardTitle);
+    await pageA.getByRole('button', { name: /Sprint Scrum/ }).click();
+    await pageA.getByRole('dialog').getByRole('button', { name: 'Crear tablero' }).click();
+
+    await expect(pageA.getByRole('heading', { name: 'Sprint Backlog' })).toBeVisible();
+    await expect(pageA.getByRole('heading', { name: 'Code Review' })).toBeVisible();
+    await expect(pageA.getByRole('heading', { name: 'QA' })).toBeVisible();
+
+    // Get boardId for cleanup
+    const loginOwner = await request.post(`${API}/auth/login`, {
+      data: { email: owner.email, password: owner.password },
+    });
+    const ownerToken = (await loginOwner.json()).data.token as string;
+    const boardsRes = await request.get(`${API}/boards`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    const boardId = (await boardsRes.json()).data[0].id as string;
+
+    // Invite Diego so he receives live notification & can be @mentioned
+    await pageA.getByRole('button', { name: /Equipo/ }).click();
+    await pageA.locator('#invite-email').fill(member.email);
+    await pageA.getByRole('button', { name: 'Invitar' }).click();
+    await expect(
+      pageA.getByRole('dialog', { name: 'Equipo del tablero' }).getByText(member.name, { exact: true })
+    ).toBeVisible();
+    await pageA.getByRole('button', { name: 'Cerrar', exact: true }).click();
+
+    // Open Diego session and verify notification badge (from invite)
+    const ctxB = await browser.newContext();
+    const pageB = await ctxB.newPage();
+    const errorsB: string[] = [];
+    pageB.on('pageerror', (err) => errorsB.push(err.message));
+
+    await pageB.goto('/auth');
+    await pageB.locator('#login-email').fill(member.email);
+    await pageB.locator('#login-password').fill(member.password);
+    await pageB.locator('form').getByRole('button', { name: 'Iniciar sesión' }).click();
+    await expect(pageB.getByRole('heading', { name: boardTitle })).toBeVisible();
+    await expect(pageB.getByTestId('notifications-badge')).toBeVisible();
+
+    // 3. Create task with today's due date + test subtasks, labels, comments (@mention)
+    const nowLocal = new Date();
+    const todayIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
+    await pageA.getByRole('button', { name: 'Nueva tarea' }).first().click();
+    await pageA.locator('#new-task-title').fill('Implementar notificaciones push');
+    await pageA.locator('#new-task-priority').selectOption('HIGH');
+    await pageA.locator('#new-task-due').fill(todayIso);
+    await pageA.locator('#new-task-assignee').selectOption({ label: member.name });
+    await pageA.getByRole('dialog').getByRole('button', { name: 'Crear tarea' }).click();
+    await expect(pageA.getByText('Implementar notificaciones push')).toBeVisible();
+
+    // Open detail modal -> toggle Frontend label
+    await pageA.getByText('Implementar notificaciones push').click();
+    const modal = pageA.getByRole('dialog', { name: 'Detalle de tarea' });
+    await modal.getByRole('button', { name: 'Frontend', exact: true }).click();
+
+    // Add 2 subtasks and check both -> 2/2 (100%)
+    await modal.getByRole('tab', { name: /Subtareas/ }).click();
+    await modal.getByPlaceholder('Escribe un paso y pulsa Enter…').fill('Diseñar campana');
+    await modal.getByRole('button', { name: 'Añadir' }).click();
+    await expect(modal.getByText('Diseñar campana')).toBeVisible();
+    await modal.getByPlaceholder('Escribe un paso y pulsa Enter…').fill('Conectar Socket.IO');
+    await modal.getByRole('button', { name: 'Añadir' }).click();
+    await expect(modal.getByText('Conectar Socket.IO')).toBeVisible();
+    await modal.getByRole('checkbox', { name: 'Diseñar campana' }).check();
+    await expect(modal.getByText('1/2 (50%)')).toBeVisible();
+    await modal.getByRole('checkbox', { name: 'Conectar Socket.IO' }).check();
+    await expect(modal.getByText('2/2 (100%)')).toBeVisible();
+
+    // Post comment with @Diego mention
+    await modal.getByRole('tab', { name: /Actividad/ }).click();
+    await modal.getByRole('button', { name: '@Diego' }).click();
+    await modal.getByPlaceholder(/Escribe un comentario/).fill('@Diego revisar UI de campana');
+    await modal.getByRole('button', { name: 'Enviar' }).click();
+    await expect(modal.getByText('@Diego revisar UI de campana')).toBeVisible();
+    await modal.getByRole('button', { name: 'Cerrar', exact: true }).click();
+
+    // Verify Diego received additional unread notifications (>= 2)
+    await expect(async () => {
+      const notifRes = await request.get(`${API}/notifications`, {
+        headers: { Authorization: `Bearer ${memberToken}` },
+      });
+      const notifJson = await notifRes.json();
+      expect(notifJson.data.unreadCount).toBeGreaterThanOrEqual(2);
+    }).toPass({ timeout: 5000 });
+
+    // Filter by label Frontend
+    await pageA.getByLabel('Filtrar por etiqueta').selectOption({ label: 'Frontend' });
+    await expect(pageA.getByText('Implementar notificaciones push')).toBeVisible();
+    await pageA.getByRole('button', { name: 'Limpiar' }).click();
+
+    // 4. Switch views: Calendar & Table & back to Kanban
+    await pageA.getByRole('tab', { name: 'Vista Calendario' }).click();
+    await expect(pageA.getByRole('button', { name: 'Mes anterior' })).toBeVisible();
+    await expect(pageA.getByText('Implementar notificaciones push')).toBeVisible();
+
+    await pageA.getByRole('tab', { name: 'Vista Tabla' }).click();
+    await expect(pageA.getByRole('columnheader', { name: 'Tarea' })).toBeVisible();
+    await expect(pageA.getByText('2/2')).toBeVisible();
+
+    await pageA.getByRole('tab', { name: 'Vista Kanban' }).click();
+    await expect(pageA.getByRole('heading', { name: 'Sprint Backlog' })).toBeVisible();
+
+    // 5. Reorder columns via column menu ("Mover a la derecha")
+    await pageA.getByRole('button', { name: 'Opciones de Sprint Backlog' }).click();
+    await pageA.getByRole('button', { name: 'Mover a la derecha' }).click();
+    await expect(pageA.locator('[data-testid^="kanban-column-"]').nth(1)).toContainText(
+      'Sprint Backlog'
+    );
+
+    // 6. Archive task & restore via Archivadas filter
+    await pageA.getByText('Implementar notificaciones push').click();
+    await pageA.getByRole('dialog', { name: 'Detalle de tarea' }).getByRole('button', { name: 'Archivar' }).click();
+    await expect(pageA.getByText('Implementar notificaciones push')).toBeHidden();
+    await pageA.getByRole('button', { name: /Archivadas \(1\)/ }).click();
+    await expect(pageA.getByText('Implementar notificaciones push')).toBeVisible();
+    await pageA.getByText('Implementar notificaciones push').click();
+    await pageA.getByRole('dialog', { name: 'Detalle de tarea' }).getByRole('button', { name: 'Restaurar' }).click();
+    await pageA.getByRole('button', { name: 'Limpiar' }).click();
+    await expect(pageA.getByText('Implementar notificaciones push')).toBeVisible();
+
+    // 7. Flow Radar Analytics tab & CSV Export download
+    await pageA.getByRole('button', { name: /Flow Radar/ }).click();
+    await pageA.getByRole('button', { name: 'Analíticas' }).click();
+    await expect(pageA.getByText('Tasa de finalización')).toBeVisible();
+    await expect(pageA.getByText('Distribución por columna')).toBeVisible();
+    await expect(pageA.getByText('Ranking de Enfoque')).toBeVisible();
+
+    const [download] = await Promise.all([
+      pageA.waitForEvent('download'),
+      pageA.getByRole('button', { name: 'Exportar CSV' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/\.csv$/);
+    await pageA.getByRole('button', { name: 'Cerrar radar' }).click();
+
+    // 8. Dark Mode toggle & Command Palette (Ctrl+K)
+    await pageA.getByRole('button', { name: 'Cambiar a modo oscuro' }).click();
+    await expect(pageA.locator('html')).toHaveClass(/dark/);
+    await pageA.keyboard.press('Control+k');
+    await expect(pageA.getByRole('dialog', { name: 'Paleta de comandos' })).toBeVisible();
+    await pageA.keyboard.press('Escape');
+
+    // Cleanup
+    const delRes = await request.delete(`${API}/boards/${boardId}`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    expect(delRes.status()).toBe(200);
+    expect(leakedSecret).toBe(false);
+    expect(errorsA).toHaveLength(0);
+    expect(errorsB).toHaveLength(0);
+
+    await ctxA.close();
+    await ctxB.close();
+  });
 });

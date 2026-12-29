@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { Archive, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { cn } from '../../../shared/utils/cn';
 import { pluralize } from '../../../shared/utils/date.utils';
-import type { BoardMember, TaskPriority } from '../../boards/types/board.types';
+import type { BoardLabelItem, BoardMember, TaskPriority } from '../../boards/types/board.types';
 import type { DateFilterPreset, TaskFilters } from '../types/task.types';
 
 interface TaskFiltersBarProps {
@@ -11,8 +11,10 @@ interface TaskFiltersBarProps {
   onReset: () => void;
   hasActiveFilters: boolean;
   members: BoardMember[];
+  labels: BoardLabelItem[];
   totalCount: number;
   visibleCount: number;
+  archivedCount: number;
 }
 
 const PRIORITY_OPTIONS: Array<{ value: TaskPriority | 'ALL'; label: string }> = [
@@ -36,15 +38,19 @@ export function TaskFiltersBar({
   onReset,
   hasActiveFilters,
   members,
+  labels,
   totalCount,
   visibleCount,
+  archivedCount,
 }: TaskFiltersBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const activeAdvancedCount =
     (filters.priority !== 'ALL' ? 1 : 0) +
     (filters.datePreset !== 'all' ? 1 : 0) +
-    (filters.assigneeId !== '' ? 1 : 0);
+    (filters.assigneeId !== '' ? 1 : 0) +
+    (filters.labelId !== '' ? 1 : 0) +
+    (filters.showArchived ? 1 : 0);
 
   const countLabel =
     hasActiveFilters && visibleCount !== totalCount
@@ -53,9 +59,8 @@ export function TaskFiltersBar({
 
   return (
     <div className="px-3.5 sm:px-6 py-2.5 border-b border-[#E6E4DF] bg-white/80 backdrop-blur-sm space-y-2.5 shrink-0">
-      {/* Row 1: Search + Mobile Filters toggle + Reconciled Count */}
-      <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[160px] md:max-w-[260px]">
+      <div className="flex items-center gap-2 md:gap-2.5 flex-wrap">
+        <div className="relative flex-1 min-w-[150px] md:max-w-[220px]">
           <Search className="h-3.5 w-3.5 text-[#9A9891] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
@@ -66,7 +71,6 @@ export function TaskFiltersBar({
           />
         </div>
 
-        {/* Mobile filter toggle button */}
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
@@ -87,8 +91,7 @@ export function TaskFiltersBar({
           ) : null}
         </button>
 
-        {/* Desktop inline controls */}
-        <div className="hidden md:flex items-center gap-2.5 flex-wrap">
+        <div className="hidden md:flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-0.5 bg-[#F0EFEA] p-0.5 rounded-lg border border-[#E6E4DF]">
             {PRIORITY_OPTIONS.map((opt) => (
               <button
@@ -134,6 +137,38 @@ export function TaskFiltersBar({
             ))}
           </select>
 
+          {labels.length > 0 ? (
+            <select
+              aria-label="Filtrar por etiqueta"
+              value={filters.labelId}
+              onChange={(e) => onChange({ ...filters, labelId: e.target.value })}
+              className="h-8 px-2.5 rounded-lg bg-white border border-[#E6E4DF] text-xs text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+            >
+              <option value="">Todas las etiquetas</option>
+              {labels.map((label) => (
+                <option key={label.id} value={label.id}>
+                  {label.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          {archivedCount > 0 || filters.showArchived ? (
+            <button
+              type="button"
+              onClick={() => onChange({ ...filters, showArchived: !filters.showArchived })}
+              className={cn(
+                'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors',
+                filters.showArchived
+                  ? 'bg-[#0F766E]/10 text-[#0F766E] border-[#0F766E]/30'
+                  : 'bg-white text-[#64635E] border-[#E6E4DF] hover:text-[#161614]'
+              )}
+            >
+              <Archive className="h-3 w-3" />
+              Archivadas ({archivedCount})
+            </button>
+          ) : null}
+
           {hasActiveFilters ? (
             <button
               type="button"
@@ -151,7 +186,6 @@ export function TaskFiltersBar({
         </span>
       </div>
 
-      {/* Mobile collapsible filters panel */}
       {mobileOpen ? (
         <div className="md:hidden space-y-2.5 pt-1 animate-pop-in">
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
@@ -201,18 +235,49 @@ export function TaskFiltersBar({
             </select>
           </div>
 
-          <div className="flex items-center justify-between pt-0.5">
+          {labels.length > 0 ? (
+            <select
+              aria-label="Filtrar por etiqueta"
+              value={filters.labelId}
+              onChange={(e) => onChange({ ...filters, labelId: e.target.value })}
+              className="w-full h-9 px-2.5 rounded-xl bg-white border border-[#E6E4DF] text-xs text-[#161614]"
+            >
+              <option value="">Etiqueta: Todas</option>
+              {labels.map((label) => (
+                <option key={label.id} value={label.id}>
+                  {label.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          <div className="flex items-center justify-between pt-0.5 gap-2">
             <span className="text-[11px] font-medium text-[#64635E] tabular-nums">{countLabel}</span>
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={onReset}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#0F766E] cursor-pointer"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Limpiar filtros
-              </button>
-            ) : null}
+            <div className="flex items-center gap-2">
+              {archivedCount > 0 || filters.showArchived ? (
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...filters, showArchived: !filters.showArchived })}
+                  className={cn(
+                    'inline-flex items-center gap-1 text-xs font-medium cursor-pointer',
+                    filters.showArchived ? 'text-[#0F766E]' : 'text-[#64635E]'
+                  )}
+                >
+                  <Archive className="h-3 w-3" />
+                  Archivadas ({archivedCount})
+                </button>
+              ) : null}
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={onReset}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0F766E] cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Limpiar filtros
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
       ) : null}

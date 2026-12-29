@@ -43,6 +43,23 @@ export function useAuth() {
     }
   };
 
+  const loginWithGoogle = async (credential: string) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await authService.loginWithGoogle(credential);
+      setSession(res.token, res.user);
+      return true;
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : 'No se pudo iniciar sesión con Google'
+      );
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return {
     user,
     token,
@@ -53,6 +70,7 @@ export function useAuth() {
     setError,
     login,
     register,
+    loginWithGoogle,
     logout: clearSession,
   };
 }

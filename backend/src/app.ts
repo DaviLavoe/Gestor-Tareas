@@ -9,12 +9,17 @@ import { authRouter } from './modules/auth/auth.routes';
 import { boardRouter } from './modules/boards/board.routes';
 import { columnRouter } from './modules/columns/column.routes';
 import { focusRouter } from './modules/focus/focus.routes';
+import { notificationRouter } from './modules/notifications/notification.routes';
 import { taskRouter } from './modules/tasks/task.routes';
 import { sendSuccess } from './utils/apiResponse';
 
 export const app = express();
 
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  })
+);
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
 
@@ -44,6 +49,7 @@ app.get('/api/health', async (req, res, next) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/notifications', notificationRouter);
 app.use('/api/boards', boardRouter);
 app.use('/api/boards/:boardId/columns', columnRouter);
 app.use('/api/boards/:boardId/tasks', taskRouter);

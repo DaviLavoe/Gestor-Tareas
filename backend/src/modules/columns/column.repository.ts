@@ -1,6 +1,13 @@
 import { prisma } from '../../config/prisma';
 
 export const columnRepository = {
+  findByBoard(boardId: string) {
+    return prisma.column.findMany({
+      where: { boardId },
+      orderBy: { position: 'asc' },
+    });
+  },
+
   findByIdInBoard(columnId: string, boardId: string) {
     return prisma.column.findFirst({
       where: { id: columnId, boardId },
@@ -26,6 +33,23 @@ export const columnRepository = {
     return prisma.column.update({
       where: { id: columnId },
       data,
+    });
+  },
+
+  reorderTransaction(boardId: string, columnIds: string[]) {
+    return prisma.$transaction(async (tx) => {
+      await Promise.all(
+        columnIds.map((id, idx) =>
+          tx.column.update({
+            where: { id },
+            data: { position: idx },
+          })
+        )
+      );
+      return tx.column.findMany({
+        where: { boardId },
+        orderBy: { position: 'asc' },
+      });
     });
   },
 

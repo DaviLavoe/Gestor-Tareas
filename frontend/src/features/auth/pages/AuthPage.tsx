@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Activity, Layers3, Radio, ShieldCheck } from 'lucide-react';
+import { Activity, Layers3, Moon, Radio, ShieldCheck, Sun } from 'lucide-react';
+import { useThemeStore } from '../../../shared/hooks/theme.store';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { LoginForm } from '../components/LoginForm';
 import { RegisterForm } from '../components/RegisterForm';
 import { useAuth } from '../hooks/useAuth';
 
 export function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const { isAuthenticated, submitting, error, setError, login, register } = useAuth();
+  const { isAuthenticated, submitting, error, setError, login, register, loginWithGoogle } =
+    useAuth();
+  const { theme, toggleTheme } = useThemeStore();
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -19,7 +23,17 @@ export function AuthPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F7F6F3] flex flex-col lg:flex-row">
+    <div className="min-h-dvh bg-[#F7F6F3] flex flex-col lg:flex-row relative">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+        className="absolute top-4 right-4 z-10 h-9 w-9 rounded-xl bg-white border border-[#E6E4DF] text-[#52514C] hover:text-[#161614] hover:bg-[#F0EFEA] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+      >
+        {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
+
       <section className="hidden lg:flex lg:w-[48%] bg-[#161614] text-[#F7F6F3] p-12 flex-col justify-between relative overflow-hidden">
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
@@ -127,6 +141,8 @@ export function AuthPage() {
             ) : (
               <RegisterForm submitting={submitting} error={error} onSubmit={register} />
             )}
+
+            <GoogleSignInButton disabled={submitting} onCredential={loginWithGoogle} />
           </div>
         </div>
       </main>
